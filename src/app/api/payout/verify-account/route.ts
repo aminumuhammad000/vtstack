@@ -24,11 +24,12 @@ export async function POST(req: NextRequest) {
     const account = await palmpayService.resolveBankAccount({ bankCode, accountNumber });
     return NextResponse.json({ success: true, data: { ...account, verified: true } });
   } catch (error: any) {
-    console.error('[Payout] Bank account verification failed:', error.message);
+    const providerMessage = error.message || 'Bank account verification is temporarily unavailable.';
+    console.error('[Payout] Bank account verification failed:', providerMessage);
     return NextResponse.json({
       success: false,
-      message: error.message || 'Bank account verification is temporarily unavailable.',
+      message: providerMessage,
       data: { accountNumber, bankCode, verified: false },
-    }, { status: 422 });
+    }, { status: 502 });
   }
 }

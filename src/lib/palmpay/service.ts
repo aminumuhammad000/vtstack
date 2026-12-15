@@ -29,6 +29,11 @@ export interface PalmPayBankAccountLookup {
   bankCode: string;
 }
 
+export interface PalmPayBank {
+  code: string;
+  name: string;
+}
+
 export interface PalmPayWebhookDeposit {
   orderNo: string;
   orderStatus: number | string;
@@ -299,6 +304,13 @@ export class PalmPayService {
       throw new Error('Account number must be exactly 10 digits');
     }
 
+    if (!this.privateKey) {
+      throw new Error('Bank verification is unavailable: PalmPay merchant private key is not configured.');
+    }
+    if (!this.appId) {
+      throw new Error('Bank verification is unavailable: PalmPay app ID is not configured.');
+    }
+
     const payload: Record<string, any> = {
       requestTime: Date.now(),
       version: 'V1.1',
@@ -340,7 +352,7 @@ export class PalmPayService {
     if (status && status !== 'success' && status !== '0') {
       throw new Error(data.errorMessage || 'PalmPay could not verify this account');
     }
-    const accountName = data.accountName || data.accountname;
+    const accountName = data.accountName || data.accountname || data.account_name;
     if (!accountName) throw new Error('PalmPay did not return an account name');
 
     return {
@@ -348,6 +360,50 @@ export class PalmPayService {
       accountNumber: input.accountNumber,
       bankCode: input.bankCode,
     };
+  }
+
+  /** Return bank codes supported by PalmPay's payout/name-enquiry API. */
+  public async getBankList(): Promise<PalmPayBank[]> {
+    await this.syncSettings();
+    if (!this.privateKey || !this.appId) {
+      throw new Error('PalmPay bank directory is unavailable: merchant credentials are not configured.');
+    }
+
+    const payload: Record<string, any> = {
+      requestTime: Date.now(),
+      version: 'V1.1',
+      nonceStr: crypto.randomBytes(16).toString('hex'),
+      businessType: 0,
+    };
+    const endpoint = this.baseUrl.endsWith('/api/v2')
+      ? `${this.baseUrl}/general/merchant/queryBankList`
+      : `${this.baseUrl}/api/v2/general/merchant/queryBankList`;
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        CountryCode: 'NG',
+        Authorization: `Bearer ${this.appId}`,
+        Signature: this.generateSignature(payload),
+      },
+      body: JSON.stringify(payload),
+    });
+    const text = await response.text();
+    let result: any;
+    try {
+      result = JSON.parse(text);
+    } catch {
+      throw new Error(`PalmPay bank directory returned an invalid response (HTTP ${response.status})`);
+    }
+    if (!response.ok || result.respCode !== '00000000') {
+      throw new Error(result.respMsg || result.message || `PalmPay bank directory failed (${result.respCode || response.status})`);
+    }
+
+    const rows = Array.isArray(result.data) ? result.data : result.data ? [result.data] : [];
+    return rows
+      .map((bank: any) => ({ code: String(bank.bankCode || ''), name: String(bank.bankName || '') }))
+      .filter((bank: PalmPayBank) => bank.code && bank.name);
   }
 
   /**

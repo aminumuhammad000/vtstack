@@ -246,7 +246,7 @@ export const Payout: React.FC = () => {
     useEffect(() => {
         const verifyAccount = async () => {
             // Only verify if we have both account number (10 digits) and bank code
-            if (transferData.accountNumber.length === 10 && transferData.bankCode) {
+            if (/^\d{10}$/.test(transferData.accountNumber) && transferData.bankCode) {
                 setIsVerifying(true);
                 setVerificationError('');
                 setRecipientName('');
