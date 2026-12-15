@@ -50,7 +50,20 @@ export async function POST(req: NextRequest) {
       }, { status: 400 });
     }
 
-    const identityType = body.identityType || (cacNumber ? 'company' : nin && !bvn ? 'personal_nin' : 'personal');
+    // The dashboard historically submits `individual`, while PalmPay's V2 API
+    // expects `personal` for BVN based accounts and `personal_nin` for NIN.
+    // Derive the type from the supplied identity first; only honor known
+    // PalmPay values so UI labels cannot leak through to the gateway.
+    const requestedIdentityType = typeof body.identityType === 'string'
+      ? body.identityType.trim().toLowerCase()
+      : '';
+    const identityType = cacNumber
+      ? 'company'
+      : nin && !bvn
+        ? 'personal_nin'
+        : requestedIdentityType === 'personal_nin'
+          ? 'personal_nin'
+          : 'personal';
     const accountReference = `VA-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
     // Call PalmPay real Virtual Account API - NEVER generate fake numbers

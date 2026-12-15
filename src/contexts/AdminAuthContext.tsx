@@ -59,15 +59,15 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 }
             } else if (storedToken) {
                 setToken(storedToken);
-                refreshUser();
+                void refreshUser(storedToken);
             }
             setLoading(false);
         }
     }, []);
 
-    const refreshUser = async () => {
+    const refreshUser = async (tokenOverride?: string) => {
         try {
-            const currentToken = token || (typeof window !== 'undefined' ? (localStorage.getItem('authToken') || localStorage.getItem('admin_token')) : null);
+            const currentToken = tokenOverride || token || (typeof window !== 'undefined' ? (localStorage.getItem('authToken') || localStorage.getItem('admin_token')) : null);
             if (!currentToken) return;
 
             const response = await axios.get('/api/admin/profile', {
@@ -81,6 +81,14 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 }
             }
         } catch (error) {
+            if (axios.isAxiosError(error) && (error.response?.status === 401 || error.response?.status === 403)) {
+                logout();
+                if (typeof window !== 'undefined' && window.location.pathname !== '/admin/login') {
+                    window.alert('Your admin session has expired. Please log in again.');
+                    window.location.replace('/admin/login');
+                }
+                return;
+            }
             console.error('Failed to refresh admin user:', error);
         }
     };

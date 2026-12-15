@@ -17,6 +17,47 @@ api.interceptors.request.use((config) => {
     return config;
 });
 
+let isRedirectingAfterSessionExpiry = false;
+
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        if (typeof window !== 'undefined' && (error.response?.status === 401 || error.response?.status === 403)) {
+            const requestUrl = error.config?.url || '';
+            const isLoginRequest = requestUrl.includes('/admin/login');
+            const isAdminPage = window.location.pathname.startsWith('/admin') &&
+                window.location.pathname !== '/admin/login';
+
+            if (!isLoginRequest && isAdminPage && !isRedirectingAfterSessionExpiry) {
+                isRedirectingAfterSessionExpiry = true;
+                const storedToken = localStorage.getItem('authToken') || localStorage.getItem('admin_token') || '';
+                let sessionExpired = false;
+                try {
+                    const payload = storedToken.split('.')[1];
+                    if (payload) {
+                        const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
+                        const decoded = JSON.parse(window.atob(normalized));
+                        sessionExpired = typeof decoded.exp === 'number' && decoded.exp * 1000 <= Date.now();
+                    }
+                } catch {
+                    // The server's 401/403 response remains the source of truth.
+                }
+                localStorage.removeItem('authToken');
+                localStorage.removeItem('admin_token');
+                localStorage.removeItem('authUser');
+                localStorage.removeItem('admin_user');
+                document.cookie = 'authToken=; path=/; max-age=0; SameSite=Lax';
+                document.cookie = 'admin_token=; path=/; max-age=0; SameSite=Lax';
+                window.alert(sessionExpired
+                    ? 'Your admin session has expired. Please log in again.'
+                    : 'Your admin session is no longer valid. Please log in again.');
+                window.location.assign('/admin/login');
+            }
+        }
+        return Promise.reject(error);
+    }
+);
+
 export interface ApiResponse<T = any> {
     success: boolean;
     message?: string;
