@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth/middleware';
+import palmpayService from '@/lib/palmpay/service';
 
 export async function GET(req: NextRequest) {
   const user = await getAuthenticatedUser(req);
@@ -15,11 +16,15 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, message: 'bankCode and accountNumber are required' }, { status: 400 });
   }
 
-  return NextResponse.json({
-    success: false,
-    message: 'Bank account name verification is currently unavailable. Please try again later.',
-    data: { accountNumber, bankCode, verified: false },
-  }, {
-    status: 503,
-  });
+  try {
+    const account = await palmpayService.resolveBankAccount({ bankCode, accountNumber });
+    return NextResponse.json({ success: true, data: { ...account, verified: true } });
+  } catch (error: any) {
+    console.error('[Banks] Account verification failed:', error.message);
+    return NextResponse.json({
+      success: false,
+      message: error.message || 'Bank account verification is temporarily unavailable.',
+      data: { accountNumber, bankCode, verified: false },
+    }, { status: 422 });
+  }
 }

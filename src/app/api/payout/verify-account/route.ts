@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth/middleware';
+import palmpayService from '@/lib/palmpay/service';
 
 /** Verify beneficiary details submitted by the payout form. */
 export async function POST(req: NextRequest) {
@@ -19,9 +20,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, message: 'Please select a bank' }, { status: 400 });
   }
 
-  return NextResponse.json({
-    success: false,
-    message: 'Bank account name verification is not configured for this bank. Please try again later.',
-    data: { accountNumber, bankCode, verified: false },
-  }, { status: 503 });
+  try {
+    const account = await palmpayService.resolveBankAccount({ bankCode, accountNumber });
+    return NextResponse.json({ success: true, data: { ...account, verified: true } });
+  } catch (error: any) {
+    console.error('[Payout] Bank account verification failed:', error.message);
+    return NextResponse.json({
+      success: false,
+      message: error.message || 'Bank account verification is temporarily unavailable.',
+      data: { accountNumber, bankCode, verified: false },
+    }, { status: 422 });
+  }
 }

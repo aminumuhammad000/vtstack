@@ -23,6 +23,12 @@ export interface PalmPayVirtualAccountResponse {
   raw?: any;
 }
 
+export interface PalmPayBankAccountLookup {
+  accountName: string;
+  accountNumber: string;
+  bankCode: string;
+}
+
 export interface PalmPayWebhookDeposit {
   orderNo: string;
   orderStatus: number | string;
@@ -283,6 +289,64 @@ export class PalmPayService {
       accountReference,
       status: data.status || 'active',
       raw: data
+    };
+  }
+
+  /** Look up a Nigerian bank account name through PalmPay's name-enquiry API. */
+  public async resolveBankAccount(input: { bankCode: string; accountNumber: string }): Promise<PalmPayBankAccountLookup> {
+    await this.syncSettings();
+    if (!/^\d{10}$/.test(input.accountNumber)) {
+      throw new Error('Account number must be exactly 10 digits');
+    }
+
+    const payload: Record<string, any> = {
+      requestTime: Date.now(),
+      version: 'V1.1',
+      nonceStr: crypto.randomBytes(16).toString('hex'),
+      bankCode: input.bankCode,
+      bankAccNo: input.accountNumber,
+    };
+    const endpoint = this.baseUrl.endsWith('/api/v2')
+      ? `${this.baseUrl}/payment/merchant/payout/queryBankAccount`
+      : `${this.baseUrl}/api/v2/payment/merchant/payout/queryBankAccount`;
+
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        CountryCode: 'NG',
+        Authorization: `Bearer ${this.appId}`,
+        Signature: this.generateSignature(payload),
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const responseText = await response.text();
+    let result: any;
+    try {
+      result = JSON.parse(responseText);
+    } catch {
+      throw new Error(`PalmPay bank verification returned an invalid response (HTTP ${response.status})`);
+    }
+
+    if (!response.ok || result.respCode !== '00000000') {
+      throw new Error(result.respMsg || result.message || `PalmPay bank verification failed (${result.respCode || response.status})`);
+    }
+
+    const data = result.data;
+    if (!data) throw new Error('PalmPay could not verify this account');
+    const status = String(data.Status ?? data.status ?? '').toLowerCase();
+    if (status && status !== 'success' && status !== '0') {
+      throw new Error(data.errorMessage || 'PalmPay could not verify this account');
+    }
+    const accountName = data.accountName || data.accountname;
+    if (!accountName) throw new Error('PalmPay did not return an account name');
+
+    return {
+      accountName,
+      accountNumber: input.accountNumber,
+      bankCode: input.bankCode,
     };
   }
 
