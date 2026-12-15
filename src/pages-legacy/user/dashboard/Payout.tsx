@@ -698,7 +698,7 @@ export const Payout: React.FC = () => {
                         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden mt-10">
                             <div className="p-4 border-b border-gray-100 flex items-center justify-between">
                                 <h3 className="font-semibold text-gray-900 text-sm">Saved Beneficiaries</h3>
-                                <Link to="/dashboard/beneficiaries" className="text-xs font-semibold text-primary-600 hover:text-primary-700">View All</Link>
+                                <span className="text-xs text-gray-500">{savedAccounts.length} saved</span>
                             </div>
                             <div className="p-2 max-h-[200px] overflow-y-auto custom-scrollbar">
                                 {savedAccounts.length > 0 ? (
