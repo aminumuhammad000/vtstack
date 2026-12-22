@@ -71,6 +71,49 @@ function renderCleanInline(text: string): React.ReactNode {
   return parts;
 }
 
+function parseMarkdownBlocks(content: string): string[] {
+  const normalized = content.replace(/\r\n/g, '\n').trim();
+  const blocks: string[] = [];
+  const lines = normalized.split('\n');
+  let buffer: string[] = [];
+  let inCodeBlock = false;
+
+  const flush = () => {
+    const block = buffer.join('\n').trim();
+    if (block) blocks.push(block);
+    buffer = [];
+  };
+
+  for (const line of lines) {
+    if (line.trim().startsWith('```')) {
+      if (!inCodeBlock) {
+        flush();
+        inCodeBlock = true;
+        buffer.push(line);
+      } else {
+        buffer.push(line);
+        flush();
+        inCodeBlock = false;
+      }
+      continue;
+    }
+
+    if (inCodeBlock) {
+      buffer.push(line);
+      continue;
+    }
+
+    if (line.trim() === '') {
+      flush();
+    } else {
+      buffer.push(line);
+    }
+  }
+
+  flush();
+  return blocks;
+}
+
 export default function BlogPostPage() {
   const params = useParams();
   const slug = params?.slug as string;
@@ -167,7 +210,7 @@ export default function BlogPostPage() {
       {/* Article Body */}
       <main className="py-16 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-white rounded-3xl p-8 sm:p-12 border border-gray-100 shadow-sm leading-relaxed">
-          {post.content.split('\n\n').map((block, idx) => {
+          {parseMarkdownBlocks(post.content).map((block, idx) => {
             const trimmed = block.trim();
             if (!trimmed || trimmed === '---') return null;
 
@@ -207,14 +250,15 @@ export default function BlogPostPage() {
               );
             }
 
-            // Code Block
+            // Code Block (supports blank lines inside fenced blocks)
             if (trimmed.startsWith('```')) {
               const lines = trimmed.split('\n');
-              const code = lines.slice(1, -1).join('\n');
+              const lang = lines[0].replace(/^```/, '').trim().toUpperCase();
+              const code = lines.slice(1, lines[lines.length - 1].trim() === '```' ? -1 : undefined).join('\n');
               return (
                 <div key={idx} className="my-6 rounded-2xl overflow-hidden bg-gray-950 border border-gray-800 text-xs font-mono">
                   <div className="bg-gray-900 px-4 py-2 text-gray-400 text-[11px] font-bold border-b border-gray-800 flex items-center justify-between">
-                    <span>CODE SNIPPET</span>
+                    <span>{lang || 'CODE SNIPPET'}</span>
                     <button 
                       onClick={() => navigator.clipboard.writeText(code)}
                       className="hover:text-white transition-colors"
@@ -230,13 +274,34 @@ export default function BlogPostPage() {
               );
             }
 
-            // List Items
-            if (trimmed.startsWith('- ') || /^\d+\.\s+/.test(trimmed)) {
-              const items = trimmed.split('\n');
+            // Ordered List
+            if (/^\d+\.\s+/.test(trimmed)) {
+              const items = trimmed.split('\n').filter((it) => it.trim());
+              return (
+                <ol key={idx} className="my-4 space-y-2.5 list-none pl-0">
+                  {items.map((it, itemIdx) => {
+                    const numMatch = it.match(/^(\d+)\.\s+/);
+                    const cleanItem = it.replace(/^\d+\.\s+/, '');
+                    return (
+                      <li key={itemIdx} className="flex items-start gap-3 text-sm text-gray-700 leading-relaxed">
+                        <span className="w-6 h-6 rounded-full bg-primary-50 text-primary-700 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                          {numMatch ? numMatch[1] : itemIdx + 1}
+                        </span>
+                        <div>{renderCleanInline(cleanItem)}</div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              );
+            }
+
+            // Unordered List
+            if (trimmed.startsWith('- ')) {
+              const items = trimmed.split('\n').filter((it) => it.trim());
               return (
                 <ul key={idx} className="my-4 space-y-2.5 list-none pl-0">
                   {items.map((it, itemIdx) => {
-                    const cleanItem = it.replace(/^[-*]\s+|\d+\.\s+/, '');
+                    const cleanItem = it.replace(/^[-*]\s+/, '');
                     return (
                       <li key={itemIdx} className="flex items-start gap-2.5 text-sm text-gray-700 leading-relaxed">
                         <CheckCircle2 size={16} className="text-primary-600 shrink-0 mt-0.5" />

@@ -23,6 +23,7 @@ export default function BlogHubPage() {
 
   const categories = [
     'All',
+    'Payments & APIs',
     'Virtual Accounts',
     'KYC & Verification',
     'Developer & Webhooks',

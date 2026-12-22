@@ -452,9 +452,51 @@ export const db = {
     async findTenants(): Promise<DbUser[]> {
       if (isSupabaseConfigured()) {
         try {
-          const { data } = await supabaseAdmin.from('users').select('*').eq('role', 'user');
-          if (data) return data.map(mapSupabaseUserToDb);
-        } catch (e) {}
+          const tenantListColumns = [
+            'id',
+            'email',
+            'first_name',
+            'last_name',
+            'full_name',
+            'phone',
+            'role',
+            'status',
+            'kyc_level',
+            'kyc_status',
+            'kyc_tier',
+            'state',
+            'lga',
+            'address',
+            'business_name',
+            'business_address',
+            'business_phone',
+            'rc_number',
+            'is_payout_enabled',
+            'payout_request_status',
+            'payout_request_reason',
+            'payout_ip_whitelist',
+            'payout_daily_limit',
+            'payout_hourly_limit',
+            'api_key',
+            'live_api_key',
+            'test_api_key',
+            'webhook_url',
+            'webhook_active',
+            'settlement_enabled',
+            'is_email_verified',
+            'created_at',
+            'updated_at',
+          ].join(',');
+          const { data, error } = await supabaseAdmin
+            .from('users')
+            .select(tenantListColumns)
+            .eq('role', 'user')
+            .order('created_at', { ascending: false });
+          if (data && !error) return data.map(mapSupabaseUserToDb);
+          if (error) console.error('[DB:Supabase findTenants error]:', error.message);
+        } catch (e: any) {
+          console.error('[DB:Supabase findTenants exception]:', e.message);
+        }
       }
       return Array.from(store.users.values()).filter(u => u.role === 'user');
     },

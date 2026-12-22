@@ -386,6 +386,7 @@ export const Payout: React.FC = () => {
             setTransferResult(response.data.data);
             setShowSuccessModal(true);
             setTransferData(prev => ({ ...prev, amount: '', narration: '' }));
+            setPin('');
             setShowConfirmation(false);
             fetchWallet();
             fetchPayoutHistory();
@@ -816,7 +817,7 @@ export const Payout: React.FC = () => {
                     <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden animate-scale-up">
                         <div className="p-4 border-b border-gray-100 flex items-center justify-between">
                             <h3 className="font-bold text-gray-900">Confirm Withdrawal</h3>
-                            <button onClick={() => setShowConfirmation(false)} className="p-1 hover:bg-gray-100 rounded-full"><XCircle size={20} className="text-gray-400" /></button>
+                            <button onClick={() => { setShowConfirmation(false); setPin(''); }} className="p-1 hover:bg-gray-100 rounded-full"><XCircle size={20} className="text-gray-400" /></button>
                         </div>
                         <div className="p-6 text-center space-y-4">
                             <div>
@@ -872,7 +873,7 @@ export const Payout: React.FC = () => {
                                 {isTransferLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Confirm Payment'}
                             </button>
                             <button
-                                onClick={() => setShowConfirmation(false)}
+                                onClick={() => { setShowConfirmation(false); setPin(''); }}
                                 disabled={isTransferLoading}
                                 className="w-full py-2 text-sm font-semibold text-gray-500 hover:text-gray-700"
                             >

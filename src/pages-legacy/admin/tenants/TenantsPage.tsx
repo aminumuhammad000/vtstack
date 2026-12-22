@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminApi, type Tenant } from '@/lib/api/adminClient';
 import toast from 'react-hot-toast';
 import { PageSkeleton } from '@/components/admin/common/Skeleton';
@@ -12,8 +13,15 @@ import Badge from '@/components/admin/common/Badge';
 import TenantDetailModal from '@/components/admin/tenants/TenantDetailModal';
 
 const TenantsPage: React.FC = () => {
-    const [tenants, setTenants] = useState<Tenant[]>([]);
-    const [loading, setLoading] = useState(true);
+    const queryClient = useQueryClient();
+    const { data: tenants = [], isLoading: loading, refetch: fetchTenants } = useQuery<Tenant[]>({
+        queryKey: ['admin-tenants'],
+        queryFn: () => adminApi.getAllTenants(),
+        staleTime: 60 * 1000,
+    });
+    const setTenantsCache = (updater: (prev: Tenant[]) => Tenant[]) => {
+        queryClient.setQueryData<Tenant[]>(['admin-tenants'], (prev = []) => updater(prev));
+    };
     const [searchQuery, setSearchQuery] = useState('');
     const [activeFilters, setActiveFilters] = useState<Record<string, any>>({ status: 'all' });
     const [selectedTenant, setSelectedTenant] = useState<Tenant | null>(null);
@@ -30,29 +38,12 @@ const TenantsPage: React.FC = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(25);
 
-    useEffect(() => {
-        fetchTenants();
-    }, []);
-
-    const fetchTenants = async () => {
-        try {
-            setLoading(true);
-            const data = await adminApi.getAllTenants();
-            setTenants(data);
-        } catch (error) {
-            console.error('Failed to fetch tenants:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
     const handleStatusChange = async (tenantId: string, newStatus: 'active' | 'suspended' | 'inactive') => {
         try {
             await adminApi.updateTenantStatus(tenantId, newStatus);
-            const updatedTenants = tenants.map(t =>
+            setTenantsCache(prev => prev.map(t =>
                 t._id === tenantId ? { ...t, status: newStatus } : t
-            );
-            setTenants(updatedTenants);
+            ));
 
             if (selectedTenant && selectedTenant._id === tenantId) {
                 setSelectedTenant({ ...selectedTenant, status: newStatus });
@@ -74,7 +65,7 @@ const TenantsPage: React.FC = () => {
 
         try {
             await adminApi.deleteTenant(tenantToDelete);
-            setTenants(tenants.filter(t => t._id !== tenantToDelete));
+            setTenantsCache(prev => prev.filter(t => t._id !== tenantToDelete));
             if (selectedTenant?._id === tenantToDelete) {
                 setShowDetails(false);
                 setSelectedTenant(null);
@@ -92,6 +83,9 @@ const TenantsPage: React.FC = () => {
         try {
             await adminApi.updateTenantKycStatus(id, kyc_status);
             toast.success(`KYC status updated to ${kyc_status}`);
+            setTenantsCache(prev => prev.map(t =>
+                t._id === id ? { ...t, kyc_status: kyc_status as any } : t
+            ));
             fetchTenants();
             if (selectedTenant?._id === id) {
                 setSelectedTenant({ ...selectedTenant, kyc_status: kyc_status as any });
@@ -233,20 +227,37 @@ const TenantsPage: React.FC = () => {
         return <Badge variant={variant}>{status.toUpperCase()}</Badge>;
     };
 
-    const filteredTenants = tenants.filter(tenant => {
-        const matchesSearch = (tenant.email?.toLowerCase() || '').includes(searchQuery.toLowerCase()) ||
-            (tenant.firstName?.toLowerCase() || '').includes(searchQuery.toLowerCase()) ||
-            (tenant.lastName?.toLowerCase() || '').includes(searchQuery.toLowerCase()) ||
-            (tenant.businessName?.toLowerCase() || '').includes(searchQuery.toLowerCase());
-        const matchesStatus = activeFilters.status === 'all' || tenant.status === activeFilters.status;
-        return matchesSearch && matchesStatus;
-    });
+    const stats = useMemo(() => {
+        let active = 0;
+        let suspended = 0;
+        let verified = 0;
+        for (const t of tenants) {
+            if (t.status === 'active') active++;
+            if (t.status === 'suspended') suspended++;
+            if (t.kyc_status === 'verified') verified++;
+        }
+        return { total: tenants.length, active, suspended, verified };
+    }, [tenants]);
+
+    const filteredTenants = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        return tenants.filter(tenant => {
+            const matchesSearch = !q ||
+                (tenant.email?.toLowerCase() || '').includes(q) ||
+                (tenant.firstName?.toLowerCase() || '').includes(q) ||
+                (tenant.lastName?.toLowerCase() || '').includes(q) ||
+                (tenant.businessName?.toLowerCase() || '').includes(q);
+            const matchesStatus = activeFilters.status === 'all' || tenant.status === activeFilters.status;
+            return matchesSearch && matchesStatus;
+        });
+    }, [tenants, searchQuery, activeFilters.status]);
 
     // Pagination calculations
     const totalPages = Math.ceil(filteredTenants.length / itemsPerPage);
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const endIndex = startIndex + itemsPerPage;
-    const paginatedTenants = filteredTenants.slice(startIndex, endIndex);
+    const paginatedTenants = useMemo(() => {
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        return filteredTenants.slice(startIndex, startIndex + itemsPerPage);
+    }, [filteredTenants, currentPage, itemsPerPage]);
 
     // Reset to page 1 when filters change
     useEffect(() => {
@@ -299,24 +310,24 @@ const TenantsPage: React.FC = () => {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
                     <p className="text-xs md:text-sm font-medium text-slate-500">Total Tenants</p>
-                    <h3 className="text-lg md:text-2xl font-bold text-slate-900 mt-1">{tenants.length}</h3>
+                    <h3 className="text-lg md:text-2xl font-bold text-slate-900 mt-1">{stats.total}</h3>
                 </div>
                 <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
                     <p className="text-xs md:text-sm font-medium text-slate-500">Active</p>
                     <h3 className="text-lg md:text-2xl font-bold text-primary-600 mt-1">
-                        {tenants.filter(t => t.status === 'active').length}
+                        {stats.active}
                     </h3>
                 </div>
                 <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
                     <p className="text-xs md:text-sm font-medium text-slate-500">Suspended</p>
                     <h3 className="text-lg md:text-2xl font-bold text-red-600 mt-1">
-                        {tenants.filter(t => t.status === 'suspended').length}
+                        {stats.suspended}
                     </h3>
                 </div>
                 <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
                     <p className="text-xs md:text-sm font-medium text-slate-500">KYC Verified</p>
                     <h3 className="text-lg md:text-2xl font-bold text-slate-900 mt-1">
-                        {tenants.filter(t => t.kyc_status === 'verified').length}
+                        {stats.verified}
                     </h3>
                 </div>
             </div>

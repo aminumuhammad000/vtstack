@@ -44,9 +44,12 @@ export async function POST(req: NextRequest) {
         ? rawAmount / 100
         : rawAmount;
 
-    // Optional PIN verification if PIN was provided or set
-    if (body.pin && user.transactionPinHash) {
-      const isPinValid = await bcrypt.compare(body.pin, user.transactionPinHash);
+    // Enforce PIN verification when the user has a transaction PIN set
+    if (user.transactionPinHash) {
+      if (!body.pin) {
+        return NextResponse.json({ success: false, message: 'Transaction PIN is required' }, { status: 400 });
+      }
+      const isPinValid = await bcrypt.compare(String(body.pin), user.transactionPinHash);
       if (!isPinValid) {
         return NextResponse.json({ success: false, message: 'Invalid transaction PIN' }, { status: 400 });
       }

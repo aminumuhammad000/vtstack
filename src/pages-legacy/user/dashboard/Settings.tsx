@@ -120,8 +120,8 @@ export const Settings: React.FC = () => {
             const response = await api.post(endpoint, payload);
             
             if (pinStep === 'forgot') {
-                                setPinStep('reset');
-                setSuccessMessage('OTP sent to your email');
+                setPinStep('reset');
+                setSuccessMessage(response.data.message || 'OTP sent to your email');
             } else {
                 if (response.data.data) {
                     updateUser(response.data.data);
@@ -131,18 +131,30 @@ export const Settings: React.FC = () => {
                     setShowPinModal(false);
                     setPinStep('options');
                     setPinData({ pin: '', oldPin: '', newPin: '', otp: '' });
+                    setSuccessMessage('');
+                    setErrorMessage('');
                 }, 1500);
             }
         } catch (error: any) {
             console.error('PIN Action Error:', error);
             const errorMessage = error.response?.data?.message || 'Action failed';
+            const lowerError = errorMessage.toLowerCase();
             
             // Critical Sync Fix: If backend says it's already set, synchronize state and go back to options
-            if (errorMessage.includes('already set') || errorMessage.includes('use change-pin')) {
+            if (lowerError.includes('already set') || lowerError.includes('use change-pin')) {
                 setErrorMessage('Security Sync: Your PIN is already set. Switching to "Change" mode.');
                 // Update user state to reflect Reality
                 if (user) {
                     updateUser({ ...user, transactionPinSet: true });
+                }
+                setTimeout(() => {
+                    setPinStep('options');
+                    setErrorMessage('');
+                }, 2000);
+            } else if (lowerError.includes('not set') || lowerError.includes('use set-pin')) {
+                setErrorMessage('Security Sync: No PIN is set yet. Switching to "Create" mode.');
+                if (user) {
+                    updateUser({ ...user, transactionPinSet: false });
                 }
                 setTimeout(() => {
                     setPinStep('options');
@@ -231,8 +243,11 @@ export const Settings: React.FC = () => {
                                     <button 
                                         onClick={() => {
                                             setActiveTab('Security');
+                                            setErrorMessage('');
+                                            setSuccessMessage('');
+                                            setPinData({ pin: '', oldPin: '', newPin: '', otp: '' });
+                                            setPinStep(user?.transactionPinSet ? 'change' : 'set');
                                             setShowPinModal(true);
-                                            setPinStep('set');
                                         }}
                                         className="px-6 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-sm font-bold transition-all shadow-sm shrink-0 whitespace-nowrap"
                                     >
@@ -317,7 +332,13 @@ export const Settings: React.FC = () => {
                                 </button>
 
                                 <button 
-                                    onClick={() => setShowPinModal(true)}
+                                    onClick={() => {
+                                        setErrorMessage('');
+                                        setSuccessMessage('');
+                                        setPinData({ pin: '', oldPin: '', newPin: '', otp: '' });
+                                        setPinStep('options');
+                                        setShowPinModal(true);
+                                    }}
                                     className={`w-full flex items-center justify-between p-4 rounded-xl transition-all duration-200 group border ${!user?.transactionPinSet ? 'bg-amber-50/30 border-amber-200 hover:bg-amber-50' : 'hover:bg-gray-50 border-transparent hover:border-gray-200'}`}
                                 >
                                     <div className="flex items-center gap-4">
@@ -482,7 +503,9 @@ export const Settings: React.FC = () => {
                                 onClick={() => {
                                     setShowPinModal(false);
                                     setPinStep('options');
+                                    setPinData({ pin: '', oldPin: '', newPin: '', otp: '' });
                                     setErrorMessage('');
+                                    setSuccessMessage('');
                                 }} 
                                 className="p-1 hover:bg-gray-100 rounded-full"
                             >

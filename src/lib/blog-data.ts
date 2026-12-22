@@ -2,7 +2,7 @@ export interface BlogPost {
   slug: string;
   title: string;
   excerpt: string;
-  category: 'Virtual Accounts' | 'KYC & Verification' | 'Developer & Webhooks' | 'Payouts & Settlements' | 'Security & Setup';
+  category: 'Payments & APIs' | 'Virtual Accounts' | 'KYC & Verification' | 'Developer & Webhooks' | 'Payouts & Settlements' | 'Security & Setup';
   readTime: string;
   publishedAt: string;
   author: {
@@ -15,6 +15,334 @@ export interface BlogPost {
 }
 
 export const BLOG_POSTS: BlogPost[] = [
+  {
+    slug: 'how-to-integrate-payment-apis-into-your-website-or-mobile-app',
+    title: 'How to Integrate Payment APIs Into Your Website or Mobile App',
+    excerpt: 'Learn how payment API integration works, the step-by-step setup process, webhook verification, important security practices, and how developers in Nigeria can use VTStack to build payment-enabled apps.',
+    category: 'Payments & APIs',
+    readTime: '8 min read',
+    publishedAt: 'December 22, 2026',
+    author: {
+      name: 'Aminu Muhammad',
+      role: 'Founder & Technical Lead',
+      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80'
+    },
+    tags: ['Payment APIs', 'Nigeria Payments', 'Webhooks', 'Virtual Accounts', 'Security', 'Developers'],
+    content: `
+Modern websites and mobile applications need reliable payment systems to operate effectively. Whether you are building an e-commerce platform, a fintech application, a subscription service or a digital marketplace, providing customers with a convenient way to make payments is essential.
+
+Payment APIs make this possible by allowing developers to connect their applications to payment infrastructure without building an entire payment processing system from scratch.
+
+In this guide, we will explain how payment API integration works, the steps involved, important security practices and how developers can use payment infrastructure such as VTStack to build payment-enabled applications.
+
+## What Is a Payment API?
+
+A Payment API (Application Programming Interface) is a set of endpoints and communication rules that allows your website or mobile application to interact with a payment service.
+
+Instead of developing your own banking infrastructure, you connect your application to an existing payment provider through API requests.
+
+For example, when a customer makes a payment on an online shopping platform, the application communicates with the payment provider to process or record the transaction and receive its status.
+
+Payment APIs can support different operations, including:
+
+- Accepting customer payments.
+- Creating dedicated virtual bank accounts.
+- Checking transaction statuses.
+- Receiving payment notifications.
+- Verifying bank account details.
+- Processing payouts and transfers.
+
+The available features depend on the payment provider and its API capabilities.
+
+## How Does Payment API Integration Work?
+
+A typical payment integration involves three major components:
+
+**1. Frontend Application**
+
+This is the interface customers interact with. It could be a website built with React or a mobile application developed with Flutter or React Native.
+
+**2. Backend Server**
+
+The backend handles sensitive operations, communicates with the payment provider, processes transaction information and updates your application database.
+
+**3. Payment Provider**
+
+The payment provider supplies the infrastructure and API endpoints required to perform payment-related operations.
+
+### Understanding the Payment Flow
+
+A typical integration follows this process:
+
+1. A customer initiates a payment or requests a funding account.
+2. The frontend sends the request to your backend.
+3. Your backend authenticates with the payment provider.
+4. The provider processes the request and returns a response.
+5. Your backend stores the relevant transaction information.
+6. A webhook notifies your backend when the payment event occurs.
+7. Your application verifies the event and updates the customer's transaction status or wallet balance.
+
+This architecture helps separate customer-facing operations from sensitive financial processes.
+
+## Step-by-Step: How to Integrate a Payment API
+
+### Step 1: Choose a Payment API Provider
+
+Before writing any integration code, choose a payment provider that supports the operations your application requires.
+
+Consider the following factors:
+
+- API documentation and developer experience.
+- Supported payment methods.
+- Transaction fees.
+- Webhook support.
+- Security and authentication.
+- Transaction monitoring.
+- Technical support.
+- Availability of testing or sandbox environments.
+
+For Nigerian applications, consider providers that support the local banking and payment infrastructure required by your business.
+
+### Step 2: Create an Account and Obtain API Credentials
+
+After selecting your payment provider, register an account and access its developer dashboard.
+
+Most payment platforms provide API credentials that identify and authorize your application.
+
+These credentials may include:
+
+- Public API keys.
+- Secret API keys.
+- Test credentials.
+- Live production credentials.
+- Webhook configuration details.
+
+For VTStack, developers can generate API keys from the Developer section of the dashboard.
+
+> **Important:** Never expose secret API keys in frontend JavaScript, mobile application source code or public GitHub repositories.
+
+Store sensitive credentials securely on your backend using environment variables or a dedicated secrets manager.
+
+### Step 3: Configure Your Backend
+
+Your backend acts as the communication layer between your application and the payment provider.
+
+For example, if you are building a Node.js application, you can use Axios or the built-in Fetch API to send HTTP requests.
+
+A simplified example:
+
+\`\`\`javascript
+const response = await fetch(
+  "https://api.vtstack.ng/api/virtual-accounts",
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": process.env.VTSTACK_API_KEY
+    },
+    body: JSON.stringify({
+      firstName: "Hassan",
+      lastName: "Ibrahim",
+      email: "hassan@example.com",
+      phone: "08012345678",
+      bvn: "CUSTOMER_BVN",
+      reference: "customer_102"
+    })
+  }
+);
+
+const result = await response.json();
+
+if (!response.ok) {
+  throw new Error(result.message || "Account creation failed");
+}
+
+console.log(result);
+\`\`\`
+
+This example demonstrates how a backend can request a dedicated virtual account through VTStack.
+
+In a real application, validate customer information, handle API errors and store the returned account information securely.
+
+Never use example customer credentials as real customer information.
+
+### Step 4: Handle API Responses
+
+When your backend sends a request, the payment provider returns a response.
+
+Your application must interpret the response correctly.
+
+For example, a successful virtual account creation may return:
+
+- Account number.
+- Account name.
+- Bank name.
+- Account status.
+- Transaction or account reference.
+
+Your backend can then save these details and make the account information available to the customer.
+
+Always handle unsuccessful responses, network errors and invalid requests. Do not assume that every API request will succeed.
+
+### Step 5: Configure Webhooks
+
+Webhooks are one of the most important parts of payment API integration.
+
+A webhook is an automatic notification sent from a payment provider to your backend when a particular event occurs.
+
+For example, when a customer transfers money into a dedicated virtual account, the payment infrastructure can notify your application that a deposit has occurred.
+
+Without properly configured webhooks, your application may not receive automatic payment notifications.
+
+To implement webhooks:
+
+1. Create a backend endpoint to receive webhook requests.
+2. Configure the endpoint URL in your payment provider's dashboard.
+3. Implement the provider's required signature verification method.
+4. Validate the incoming event.
+5. Check whether the transaction has already been processed.
+6. Update your database only after successful verification.
+7. Return the appropriate HTTP response.
+
+For example, your webhook endpoint could be:
+
+\`\`\`text
+https://yourdomain.com/api/webhooks/vtstack
+\`\`\`
+
+The endpoint must be publicly accessible over HTTPS in production.
+
+### Step 6: Verify Transactions Before Updating Wallet Balances
+
+One common mistake developers make is crediting customer wallets immediately after receiving a payment notification without verifying the transaction.
+
+This can create serious security and financial problems.
+
+Before updating a customer's wallet balance, your backend should:
+
+- Verify the webhook signature according to the provider's documentation.
+- Confirm that the transaction status is successful.
+- Validate the transaction reference.
+- Confirm the amount and currency.
+- Ensure the transaction belongs to the correct customer.
+- Check that the transaction has not already been processed.
+
+Never rely on frontend responses or customer screenshots as proof of payment.
+
+### Step 7: Test Your Integration
+
+Before launching your application, thoroughly test the integration.
+
+Important test scenarios include:
+
+- Successful account creation.
+- Invalid customer information.
+- Missing API credentials.
+- Failed API requests.
+- Delayed webhook notifications.
+- Duplicate webhook notifications.
+- Network interruptions.
+- Incorrect transaction references.
+- Failed or reversed transactions.
+
+Use test credentials and sandbox facilities where supported. Do not experiment with live customer funds.
+
+### Step 8: Deploy to Production
+
+Once testing is complete, prepare your integration for production.
+
+Before going live:
+
+- Replace test credentials with production credentials.
+- Confirm that secret keys are stored securely.
+- Ensure webhook endpoints use HTTPS.
+- Enable appropriate logging and monitoring.
+- Implement duplicate transaction protection.
+- Configure error handling.
+- Test a controlled live transaction.
+
+Monitor your integration after deployment to identify unexpected errors and payment delays.
+
+## Important Security Practices for Payment API Integration
+
+Security should be considered throughout the development process, not added after deployment.
+
+Here are some important practices:
+
+**1. Protect API Credentials**
+
+Never expose secret API keys in browser code, mobile applications or public repositories.
+
+**2. Verify Webhook Signatures**
+
+Always follow the payment provider's documented signature verification process to establish the authenticity of incoming webhook events.
+
+**3. Implement Idempotency**
+
+Idempotency prevents the same transaction from being processed more than once.
+
+For example, if your server receives the same successful deposit notification twice, it should not credit the customer's wallet twice.
+
+Use unique transaction references and database constraints to prevent duplicate processing.
+
+**4. Maintain Transaction Records**
+
+Store transaction references, amounts, statuses, timestamps and relevant customer information for reconciliation and auditing.
+
+**5. Validate All Incoming Requests**
+
+Do not trust information received directly from frontend applications. Validate sensitive operations on your backend.
+
+## How VTStack Helps Developers Integrate Payment Infrastructure
+
+Developers building fintech applications, digital platforms and VTU businesses need payment infrastructure that can support their operations.
+
+VTStack provides API-based infrastructure for developers and businesses that need to manage virtual accounts, payment collections and other financial operations.
+
+With VTStack, developers can access features such as:
+
+- **Dedicated Virtual Accounts:** Create dedicated PalmPay virtual accounts for customers.
+- **Payment Notifications:** Receive transaction notifications through webhooks.
+- **Bank Verification:** Verify recipient bank account details before initiating transfers.
+- **Developer API Access:** Connect your backend applications to VTStack through API requests.
+- **Payment Infrastructure:** Build customer funding and transaction workflows without developing the underlying banking integration from scratch.
+
+Whether you are developing a VTU platform, a fintech application or a digital business, VTStack provides infrastructure that can help simplify payment-related development.
+
+## Common Mistakes to Avoid When Integrating Payment APIs
+
+Even experienced developers can encounter problems during payment integration.
+
+Avoid these common mistakes:
+
+1. Exposing secret API credentials in frontend code.
+2. Failing to verify webhook signatures.
+3. Crediting wallets without validating transactions.
+4. Ignoring duplicate webhook notifications.
+5. Failing to handle API errors and network timeouts.
+6. Using test credentials in production.
+7. Failing to maintain transaction records.
+8. Assuming that a successful API response always means the final transaction has been completed.
+
+Following proper development and security practices can significantly improve the reliability of your payment integration.
+
+## Conclusion
+
+Integrating a payment API into your website or mobile application does not have to be complicated.
+
+By choosing the right payment provider, securing your API credentials, implementing backend communication, configuring webhooks and validating transactions, you can build a reliable payment experience for your customers.
+
+The most important thing is to build your integration with security, accuracy and reliability in mind.
+
+If you are developing a fintech application, VTU platform, online marketplace or another digital product, explore the VTStack developer infrastructure and see how its APIs can support your payment operations.
+
+**Ready to build?**
+
+Visit https://vtstack.ng to get started.
+
+Explore the developer documentation: https://vtstack.ng/api-docs
+    `
+  },
   {
     slug: 'how-to-generate-real-palmpay-virtual-accounts',
     title: 'Complete Guide: How to Generate Real PalmPay Virtual Accounts on VTStack',

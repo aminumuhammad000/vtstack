@@ -11,9 +11,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const user = await db.users.findById(id);
     if (!user) return NextResponse.json({ success: false, message: 'Tenant not found' }, { status: 404 });
 
-    const wallet = await db.wallets.findByUserId(id);
-    const virtualAccounts = await db.virtualAccounts.findByUserId(id);
-    const transactions = await db.transactions.findByUserId(id);
+    const [wallet, virtualAccounts, transactions] = await Promise.all([
+      db.wallets.findByUserId(id),
+      db.virtualAccounts.findByUserId(id),
+      db.transactions.findByUserId(id),
+    ]);
 
     const totalTransactionAmount = transactions.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
 
