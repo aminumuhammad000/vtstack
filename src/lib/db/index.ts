@@ -818,6 +818,37 @@ export const db = {
     },
 
     async update(id: string, updates: Partial<DbTransaction>): Promise<DbTransaction | null> {
+      const now = new Date().toISOString();
+      if (isSupabaseConfigured()) {
+        try {
+          const payload: Record<string, any> = {};
+          if (updates.status !== undefined) payload.status = updates.status;
+          if (updates.narration !== undefined) payload.narration = updates.narration;
+          if (updates.externalRef !== undefined) payload.external_ref = updates.externalRef;
+          if (updates.balanceAfter !== undefined) payload.balance_after = updates.balanceAfter;
+          if (updates.metadata !== undefined) payload.metadata = updates.metadata;
+          if (updates.isCleared !== undefined) payload.is_cleared = updates.isCleared;
+          if (updates.clearedAt !== undefined) payload.cleared_at = updates.clearedAt;
+          if (updates.flagged !== undefined) payload.flagged = updates.flagged;
+          if (Object.keys(payload).length > 0) {
+            const { data, error } = await supabaseAdmin
+              .from('transactions')
+              .update(payload)
+              .eq('id', id)
+              .select()
+              .maybeSingle();
+            if (error) {
+              console.error('[DB:Supabase tx update error]:', error.message);
+            } else if (data) {
+              const mapped = mapSupabaseTxToDb(data);
+              store.transactions.set(id, mapped);
+              return mapped;
+            }
+          }
+        } catch (e: any) {
+          console.error('[DB:Supabase tx update exception]:', e.message);
+        }
+      }
       const tx = store.transactions.get(id);
       if (!tx) return null;
       const updated = { ...tx, ...updates };
@@ -829,11 +860,58 @@ export const db = {
   // Payouts
   payouts: {
     async findByUserId(userId: string): Promise<DbPayout[]> {
-      return Array.from(store.payouts.values()).filter(p => p.userId === userId);
+      if (isSupabaseConfigured()) {
+        try {
+          const { data, error } = await supabaseAdmin
+            .from('payouts')
+            .select('*')
+            .eq('user_id', userId)
+            .order('created_at', { ascending: false });
+          if (!error && data) return data.map(mapSupabasePayoutToDb);
+          if (error) console.error('[DB:Supabase payouts findByUserId error]:', error.message);
+        } catch (e: any) {
+          console.error('[DB:Supabase payouts findByUserId exception]:', e.message);
+        }
+      }
+      return Array.from(store.payouts.values())
+        .filter(p => p.userId === userId)
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     },
 
     async findAll(): Promise<DbPayout[]> {
-      return Array.from(store.payouts.values());
+      if (isSupabaseConfigured()) {
+        try {
+          const { data, error } = await supabaseAdmin
+            .from('payouts')
+            .select('*')
+            .order('created_at', { ascending: false });
+          if (!error && data) return data.map(mapSupabasePayoutToDb);
+          if (error) console.error('[DB:Supabase payouts findAll error]:', error.message);
+        } catch (e: any) {
+          console.error('[DB:Supabase payouts findAll exception]:', e.message);
+        }
+      }
+      return Array.from(store.payouts.values())
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    },
+
+    async findByReference(ref: string): Promise<DbPayout | null> {
+      if (!ref) return null;
+      const safeRef = ref.trim();
+      if (isSupabaseConfigured() && /^[A-Za-z0-9_-]+$/.test(safeRef)) {
+        try {
+          const { data, error } = await supabaseAdmin
+            .from('payouts')
+            .select('*')
+            .or(`reference.eq.${safeRef},external_ref.eq.${safeRef}`)
+            .maybeSingle();
+          if (!error && data) return mapSupabasePayoutToDb(data);
+          if (error) console.error('[DB:Supabase payouts findByReference error]:', error.message);
+        } catch (e: any) {
+          console.error('[DB:Supabase payouts findByReference exception]:', e.message);
+        }
+      }
+      return Array.from(store.payouts.values()).find(p => p.reference === safeRef || p.externalRef === safeRef) || null;
     },
 
     async create(payoutData: Partial<DbPayout>): Promise<DbPayout> {
@@ -851,13 +929,61 @@ export const db = {
         accountName: payoutData.accountName!,
         payoutType: payoutData.payoutType || 'external',
         reference: payoutData.reference || `PO-${Date.now()}`,
-        status: payoutData.status || 'SUCCESS',
-        retryCount: 0,
+        externalRef: payoutData.externalRef,
+        idempotencyKey: payoutData.idempotencyKey,
+        status: payoutData.status || 'INITIATED',
+        failureReason: payoutData.failureReason,
+        retryCount: payoutData.retryCount ?? 0,
+        notifyUrl: payoutData.notifyUrl,
         createdAt: now,
         updatedAt: now,
+        completedAt: payoutData.completedAt,
       };
+      if (isSupabaseConfigured()) {
+        try {
+          const { error } = await supabaseAdmin.from('payouts').insert(mapDbPayoutToSupabase(newPayout));
+          if (error) console.error('[DB:Supabase payouts create error]:', error.message);
+        } catch (e: any) {
+          console.error('[DB:Supabase payouts create exception]:', e.message);
+        }
+      }
       store.payouts.set(id, newPayout);
       return newPayout;
+    },
+
+    async update(id: string, updates: Partial<DbPayout>): Promise<DbPayout | null> {
+      const now = new Date().toISOString();
+      if (isSupabaseConfigured()) {
+        try {
+          const payload: Record<string, any> = { updated_at: now };
+          if (updates.status !== undefined) payload.status = updates.status;
+          if (updates.externalRef !== undefined) payload.external_ref = updates.externalRef;
+          if (updates.failureReason !== undefined) payload.failure_reason = updates.failureReason;
+          if (updates.retryCount !== undefined) payload.retry_count = updates.retryCount;
+          if (updates.completedAt !== undefined) payload.completed_at = updates.completedAt;
+          if (updates.notifyUrl !== undefined) payload.notify_url = updates.notifyUrl;
+          const { data, error } = await supabaseAdmin
+            .from('payouts')
+            .update(payload)
+            .eq('id', id)
+            .select()
+            .maybeSingle();
+          if (error) {
+            console.error('[DB:Supabase payouts update error]:', error.message);
+          } else if (data) {
+            const mapped = mapSupabasePayoutToDb(data);
+            store.payouts.set(id, mapped);
+            return mapped;
+          }
+        } catch (e: any) {
+          console.error('[DB:Supabase payouts update exception]:', e.message);
+        }
+      }
+      const existing = store.payouts.get(id);
+      if (!existing) return null;
+      const updated = { ...existing, ...updates, updatedAt: now };
+      store.payouts.set(id, updated);
+      return updated;
     }
   },
 
@@ -1622,6 +1748,54 @@ function mapDbTxToSupabase(tx: DbTransaction): any {
     is_cleared: tx.isCleared,
     cleared_at: tx.clearedAt,
     flagged: tx.flagged,
+  };
+}
+
+function mapSupabasePayoutToDb(data: any): DbPayout {
+  return {
+    id: data.id,
+    userId: data.user_id,
+    amount: Number(data.amount || 0),
+    fee: Number(data.fee || 0),
+    payrantFee: Number(data.payrant_fee || 0),
+    totalDebit: Number(data.total_debit || 0),
+    bankCode: data.bank_code,
+    accountNumber: data.account_number,
+    accountName: data.account_name,
+    payoutType: data.payout_type || 'external',
+    reference: data.reference,
+    externalRef: data.external_ref || undefined,
+    idempotencyKey: data.idempotency_key || undefined,
+    status: data.status || 'INITIATED',
+    failureReason: data.failure_reason || undefined,
+    retryCount: Number(data.retry_count || 0),
+    notifyUrl: data.notify_url || undefined,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+    completedAt: data.completed_at || undefined,
+  };
+}
+
+function mapDbPayoutToSupabase(p: DbPayout): any {
+  return {
+    id: p.id,
+    user_id: p.userId,
+    amount: p.amount,
+    fee: p.fee,
+    payrant_fee: p.payrantFee,
+    total_debit: p.totalDebit,
+    bank_code: p.bankCode,
+    account_number: p.accountNumber,
+    account_name: p.accountName,
+    payout_type: p.payoutType,
+    reference: p.reference,
+    external_ref: p.externalRef || null,
+    idempotency_key: p.idempotencyKey || null,
+    status: p.status,
+    failure_reason: p.failureReason || null,
+    retry_count: p.retryCount,
+    notify_url: p.notifyUrl || null,
+    completed_at: p.completedAt || null,
   };
 }
 

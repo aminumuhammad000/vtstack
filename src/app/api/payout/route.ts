@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import db from '@/lib/db';
 import { getAuthenticatedUser } from '@/lib/auth/middleware';
 import { dispatchWebhook } from '@/lib/webhookDispatcher';
 import { calculatePayoutFee } from '@/lib/fees';
+import palmpayService from '@/lib/palmpay/service';
 import bcrypt from 'bcryptjs';
 
 export async function GET(req: NextRequest) {
@@ -22,10 +24,35 @@ export async function POST(req: NextRequest) {
     const user = await getAuthenticatedUser(req);
     if (!user) return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
 
-    const body = await req.json();
-    const rawAmount = Number(body.amount);
+    if (user.status === 'suspended') {
+      return NextResponse.json({ success: false, message: 'Your account is suspended. Please contact support.' }, { status: 403 });
+    }
 
-    if (isNaN(rawAmount) || rawAmount <= 0) {
+    const body = await req.json().catch(() => ({}));
+    const rawAmount = Number(body.amount);
+    const bankCode = typeof body.bankCode === 'string' ? body.bankCode.trim() : '';
+    const accountNumber = typeof body.accountNumber === 'string' ? body.accountNumber.trim() : '';
+    const accountName = typeof body.accountName === 'string' ? body.accountName.trim() : '';
+
+    if (!bankCode) {
+      return NextResponse.json({ success: false, message: 'Please select a destination bank' }, { status: 400 });
+    }
+    if (!/^\d{10}$/.test(accountNumber)) {
+      return NextResponse.json({ success: false, message: 'Account number must be exactly 10 digits' }, { status: 400 });
+    }
+    if (!accountName) {
+      return NextResponse.json({ success: false, message: 'Beneficiary account name is required. Please verify the account first.' }, { status: 400 });
+    }
+
+    // Determine amount in Naira explicitly (never guess/divide >= 10000 integers)
+    const amountInNaira =
+      body.amountInNaira !== undefined && body.amountInNaira !== null && body.amountInNaira !== ''
+        ? Number(body.amountInNaira)
+        : body.isKobo
+        ? rawAmount / 100
+        : rawAmount;
+
+    if (!Number.isFinite(amountInNaira) || amountInNaira <= 0) {
       return NextResponse.json({ success: false, message: 'Invalid payout amount' }, { status: 400 });
     }
 
@@ -33,16 +60,6 @@ export async function POST(req: NextRequest) {
     if (!wallet) {
       return NextResponse.json({ success: false, message: 'Wallet not found' }, { status: 404 });
     }
-
-    // Determine amount in Naira
-    let amountInNaira =
-      body.amountInNaira !== undefined
-        ? Number(body.amountInNaira)
-        : body.isKobo
-        ? rawAmount / 100
-        : rawAmount >= 10000 && Number.isInteger(rawAmount)
-        ? rawAmount / 100
-        : rawAmount;
 
     // Enforce PIN verification when the user has a transaction PIN set
     if (user.transactionPinHash) {
@@ -55,12 +72,9 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Check if recipient is internal VA
-    let isInternal = false;
-    if (body.accountNumber) {
-      const va = await db.virtualAccounts.findByAccountNumber(body.accountNumber);
-      if (va) isInternal = true;
-    }
+    // Check if recipient is internal VA (still transferred via PalmPay rail, fee rule applied)
+    const va = await db.virtualAccounts.findByAccountNumber(accountNumber);
+    const isInternal = Boolean(va);
 
     // Calculate fee dynamically using admin configured settings with fallback
     const fees = await calculatePayoutFee(amountInNaira, isInternal);
@@ -75,7 +89,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const availableBal = Number(wallet.clearedBalance) > 0 ? Number(wallet.clearedBalance) : Number(wallet.balance);
+    const balanceBefore = Number(wallet.balance) || 0;
+    const clearedBefore = Number(wallet.clearedBalance) || 0;
+    const availableBal = clearedBefore > 0 ? clearedBefore : balanceBefore;
     if (availableBal < fees.totalDebit) {
       return NextResponse.json(
         {
@@ -86,96 +102,237 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const reference = `PO-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+    const notifyUrl = palmpayService.getPayoutNotifyUrl();
+    const totalFee = Number((fees.fee + fees.gatewayFee).toFixed(2));
+    const amountInKobo = Math.round(amountInNaira * 100);
+    const narration = body.narration?.trim() || `Payout to ${accountName} (${accountNumber})`;
+
+    // 1. Create payout record as PROCESSING (never mark SUCCESS before PalmPay accepts/settles it)
     const payout = await db.payouts.create({
       userId: user.id,
       amount: amountInNaira,
-      fee: fees.fee + fees.gatewayFee,
+      fee: totalFee,
       payrantFee: fees.gatewayFee,
       totalDebit: fees.totalDebit,
-      bankCode: body.bankCode,
-      accountNumber: body.accountNumber,
-      accountName: body.accountName || 'Beneficiary',
+      bankCode,
+      accountNumber,
+      accountName,
       payoutType: isInternal ? 'internal' : 'external',
-      reference: `PO-${Date.now()}`,
-      status: 'SUCCESS',
+      reference,
+      notifyUrl,
+      status: 'PROCESSING',
     });
 
-    // Debit wallet
-    const newBalance = Number((wallet.balance - fees.totalDebit).toFixed(2));
-    const newCleared = Number((wallet.clearedBalance - fees.totalDebit).toFixed(2));
+    // 2. Debit wallet immediately to prevent double-spending while PalmPay processes
+    const newBalance = Number((balanceBefore - fees.totalDebit).toFixed(2));
+    const newCleared = clearedBefore > 0
+      ? Number(Math.max(0, clearedBefore - fees.totalDebit).toFixed(2))
+      : 0;
     await db.wallets.update(wallet.id, {
       balance: newBalance,
       clearedBalance: newCleared,
     });
 
-    // Create transaction record
-    await db.transactions.create({
+    // 3. Create pending transaction record
+    const txRecord = await db.transactions.create({
       walletId: wallet.id,
       userId: user.id,
       type: 'debit',
       category: 'withdrawal',
       amount: amountInNaira,
-      fee: fees.fee + fees.gatewayFee,
-      balanceBefore: wallet.balance,
+      fee: totalFee,
+      balanceBefore,
       balanceAfter: newBalance,
-      reference: payout.reference,
-      narration: body.narration || `Payout to ${body.accountName || 'Beneficiary'} (${body.accountNumber})`,
-      status: 'success',
-      isCleared: true,
-      clearedAt: new Date().toISOString(),
+      reference,
+      narration,
+      status: 'pending',
+      isCleared: false,
+      metadata: {
+        payoutId: payout.id,
+        source: 'palmpay',
+        bankCode,
+        bankName: body.bankName || '',
+        accountNumber,
+        accountName,
+      },
     });
 
     // Save bank details if requested
     if (body.saveAccount || body.saveBeneficiary) {
       await db.users.update(user.id, {
         savedBankDetails: {
-          bankCode: body.bankCode,
-          accountNumber: body.accountNumber,
-          accountName: body.accountName || 'Beneficiary',
+          bankCode,
+          accountNumber,
+          accountName,
           bankName: body.bankName || 'Bank',
         },
       });
     }
 
-    // Dispatch webhook to merchant (alerts via email, notification and logs if unconfigured)
+    // 4. Initiate REAL transfer through PalmPay V2 API
+    let transferResult;
     try {
-      await dispatchWebhook({
-        userId: user.id,
-        event: 'payout.success',
-        payload: {
-          event: 'payout.success',
+      transferResult = await palmpayService.initiateTransfer({
+        orderId: reference,
+        amountInKobo,
+        payeeBankCode: bankCode,
+        payeeBankAccNo: accountNumber,
+        payeeName: accountName,
+        remark: narration,
+        notifyUrl,
+      });
+    } catch (gatewayErr: any) {
+      console.error(`[Payout] PalmPay initiation error for ${reference}:`, gatewayErr?.message || gatewayErr);
+
+      if (gatewayErr?.isDefiniteRejection) {
+        // Safe to refund immediately — PalmPay explicitly rejected or was never reached due to missing config
+        await db.wallets.update(wallet.id, {
+          balance: balanceBefore,
+          clearedBalance: clearedBefore,
+        });
+        await db.payouts.update(payout.id, {
+          status: 'FAILED',
+          externalRef: gatewayErr?.orderNo || undefined,
+          failureReason: gatewayErr.message || 'PalmPay rejected the transfer',
+        });
+        await db.transactions.update(txRecord.id, {
+          status: 'failed',
+          balanceAfter: balanceBefore,
+          narration: `${narration} (Failed: ${gatewayErr.message || 'Gateway rejection'})`,
+        });
+
+        try {
+          await dispatchWebhook({
+            userId: user.id,
+            event: 'payout.failed',
+            payload: {
+              event: 'payout.failed',
+              data: {
+                reference,
+                amount: amountInNaira,
+                fee: totalFee,
+                totalDebit: fees.totalDebit,
+                accountNumber,
+                accountName,
+                bankCode,
+                status: 'FAILED',
+                reason: gatewayErr.message || 'PalmPay rejected the transfer',
+                timestamp: new Date().toISOString(),
+              },
+            },
+            req,
+            source: 'vtstack',
+          });
+        } catch (whErr) {
+          console.error('[Payout] Failure webhook dispatch error:', whErr);
+        }
+
+        return NextResponse.json(
+          {
+            success: false,
+            message: gatewayErr.message || 'PalmPay failed to initiate transfer. Your wallet has not been charged.',
+          },
+          { status: 502 }
+        );
+      }
+
+      // Uncertain network timeout after sending request — leave as PROCESSING for webhook/reconciliation
+      await db.payouts.update(payout.id, {
+        failureReason: `Awaiting PalmPay confirmation: ${gatewayErr?.message || 'network timeout'}`,
+      });
+      return NextResponse.json(
+        {
+          success: true,
+          message: 'Transfer submitted and awaiting confirmation from PalmPay. Please do not retry yet.',
           data: {
-            reference: payout.reference,
-            amount: amountInNaira,
-            fee: fees.fee + fees.gatewayFee,
-            totalDebit: fees.totalDebit,
-            accountNumber: body.accountNumber,
-            accountName: body.accountName || 'Beneficiary',
-            bankCode: body.bankCode,
-            status: 'SUCCESS',
-            timestamp: new Date().toISOString(),
+            ...payout,
+            status: 'PROCESSING',
+            bankName: body.bankName || '',
+            amountInNaira,
+            amountInKobo,
+            amount: amountInKobo,
+            totalDebitInNaira: fees.totalDebit,
+            feeInNaira: totalFee,
           },
         },
-        req,
-        source: 'vtstack',
-      });
-    } catch (whErr) {
-      console.error('[Payout] Webhook dispatch error:', whErr);
+        { status: 202 }
+      );
+    }
+
+    // 5. PalmPay accepted the transfer
+    const isCompleted = transferResult.status === 'SUCCESS';
+    const completedAt = isCompleted ? new Date().toISOString() : undefined;
+
+    const updatedPayout =
+      (await db.payouts.update(payout.id, {
+        externalRef: transferResult.orderNo,
+        status: isCompleted ? 'SUCCESS' : 'PROCESSING',
+        completedAt,
+      })) || {
+        ...payout,
+        externalRef: transferResult.orderNo,
+        status: isCompleted ? ('SUCCESS' as const) : ('PROCESSING' as const),
+        completedAt,
+      };
+
+    await db.transactions.update(txRecord.id, {
+      externalRef: transferResult.orderNo,
+      status: isCompleted ? 'success' : 'pending',
+      isCleared: isCompleted,
+      clearedAt: completedAt,
+    });
+
+    // Only dispatch payout.success immediately if PalmPay confirmed final settlement (orderStatus=2).
+    // Otherwise /api/webhooks/palmpay/payout will dispatch payout.success or payout.failed asynchronously.
+    if (isCompleted) {
+      try {
+        await dispatchWebhook({
+          userId: user.id,
+          event: 'payout.success',
+          payload: {
+            event: 'payout.success',
+            data: {
+              reference,
+              orderNo: transferResult.orderNo,
+              amount: amountInNaira,
+              fee: totalFee,
+              totalDebit: fees.totalDebit,
+              accountNumber,
+              accountName,
+              bankCode,
+              status: 'SUCCESS',
+              timestamp: new Date().toISOString(),
+            },
+          },
+          req,
+          source: 'vtstack',
+        });
+      } catch (whErr) {
+        console.error('[Payout] Webhook dispatch error:', whErr);
+      }
     }
 
     return NextResponse.json({
       success: true,
-      message: 'Payout processed successfully',
+      message: isCompleted
+        ? 'Payout completed successfully'
+        : 'Payout initiated via PalmPay and is being processed',
       data: {
-        ...payout,
+        ...updatedPayout,
+        bankName: body.bankName || '',
         amountInNaira,
-        amountInKobo: Math.round(amountInNaira * 100),
-        amount: Math.round(amountInNaira * 100), // legacy kobo compatibility
+        amountInKobo,
+        amount: amountInKobo, // legacy kobo compatibility
         totalDebitInNaira: fees.totalDebit,
-        feeInNaira: fees.fee + fees.gatewayFee,
+        feeInNaira: totalFee,
       },
     });
-  } catch (error) {
-    return NextResponse.json({ success: false, message: 'Payout failed' }, { status: 500 });
+  } catch (error: any) {
+    console.error('[Payout] Unexpected error:', error);
+    return NextResponse.json(
+      { success: false, message: error?.message || 'Payout failed' },
+      { status: 500 }
+    );
   }
 }

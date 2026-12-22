@@ -300,6 +300,17 @@ export const Register: React.FC = () => {
                             <p className="text-xs text-gray-500 flex items-center gap-1 font-medium bg-gray-50 p-2 rounded-lg border border-gray-100">
                                 💡 Password must be at least 8 characters long
                             </p>
+                            <p className="text-xs text-gray-500 text-center leading-relaxed">
+                                By creating an account, you agree to our{' '}
+                                <Link to="/terms" className="font-semibold text-primary-600 hover:text-primary-700 hover:underline">
+                                    Terms of Service
+                                </Link>{' '}
+                                and{' '}
+                                <Link to="/privacy" className="font-semibold text-primary-600 hover:text-primary-700 hover:underline">
+                                    Privacy Policy
+                                </Link>
+                                .
+                            </p>
                             <div className="flex gap-3 mt-4">
                                 <button
                                     type="button"

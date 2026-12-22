@@ -47,11 +47,20 @@ export const Footer: React.FC = () => {
 
                 <div className="border-t border-gray-800 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
                     <p className="text-gray-500 text-sm">© {new Date().getFullYear()} VTStack Inc. All rights reserved.</p>
-                    <div className="flex items-center gap-2 text-sm text-gray-400">
-                        <span>Powered by</span>
-                        <a href="https://vtfree.com.ng/" target="_blank" rel="noopener noreferrer" className="text-primary-500 hover:text-primary-400 font-bold flex items-center gap-1 transition-colors anim-pulse">
-                            VTfree <ArrowRight size={12} />
-                        </a>
+                    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-gray-400">
+                        <div className="flex items-center gap-2">
+                            <span>Powered by</span>
+                            <a href="https://vtfree.com.ng/" target="_blank" rel="noopener noreferrer" className="text-primary-500 hover:text-primary-400 font-bold flex items-center gap-1 transition-colors anim-pulse">
+                                VTfree <ArrowRight size={12} />
+                            </a>
+                        </div>
+                        <span className="hidden sm:inline text-gray-700">|</span>
+                        <div className="flex items-center gap-1.5">
+                            <span>Developed by</span>
+                            <a href="https://ameetechnology.com.ng" target="_blank" rel="noopener noreferrer" className="text-primary-500 hover:text-primary-400 font-bold transition-colors">
+                                ameetechnology.com.ng
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>

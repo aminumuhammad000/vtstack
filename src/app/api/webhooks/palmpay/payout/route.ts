@@ -36,8 +36,11 @@ export async function POST(req: NextRequest) {
 
     const isValidSignature = palmpayService.verifyWebhookSignature(rawBody, rawSignature, body);
 
-    const orderNo = body.orderNo || body.orderId;
-    const orderStatus = Number(body.orderStatus);
+    const payloadData = body.data && typeof body.data === 'object' ? body.data : body;
+    const orderNo = payloadData.orderNo || body.orderNo;
+    const orderId = payloadData.orderId || body.orderId;
+    const orderStatus = Number(payloadData.orderStatus ?? body.orderStatus);
+    const errorMsg = payloadData.errorMsg || body.errorMsg || payloadData.message || 'Transfer failed';
 
     if (!isValidSignature && process.env.PALMPAY_SKIP_SIG_VERIFY !== 'true') {
       console.warn('[PalmPay Payout Webhook] Invalid signature');
@@ -54,15 +57,35 @@ export async function POST(req: NextRequest) {
       return new NextResponse('Invalid signature', { status: 400 });
     }
 
-    if (orderNo) {
-      // Find payout record if present
-      const allPayouts = await db.payouts.findAll();
-      const payout = allPayouts.find(p => p.reference === orderNo || p.externalRef === orderNo);
+    const payout =
+      (orderId ? await db.payouts.findByReference(orderId) : null) ||
+      (orderNo ? await db.payouts.findByReference(orderNo) : null);
 
-      if (payout) {
-        // Status 1 or 2 is success in PalmPay payout
-        if (orderStatus === 1 || orderStatus === 2) {
-          // Success
+    if (payout) {
+      // PalmPay payout statuses: 1 = processing, 2 = success, 3 = failed, 4 = refunded/reversed, -1 = failed
+      if (orderStatus === 2) {
+        if (payout.status !== 'SUCCESS') {
+          const completedAt = new Date().toISOString();
+          await db.payouts.update(payout.id, {
+            status: 'SUCCESS',
+            externalRef: orderNo || payout.externalRef,
+            completedAt,
+          });
+
+          // Mark matching debit transaction as success
+          const userTxs = await db.transactions.findByUserId(payout.userId);
+          const matchingTx = userTxs.find(
+            t => t.reference === payout.reference || (orderNo && t.externalRef === orderNo) || t.metadata?.payoutId === payout.id
+          );
+          if (matchingTx) {
+            await db.transactions.update(matchingTx.id, {
+              status: 'success',
+              externalRef: orderNo || matchingTx.externalRef,
+              isCleared: true,
+              clearedAt: completedAt,
+            });
+          }
+
           await db.notifications.create({
             userId: payout.userId,
             title: 'Payout Completed',
@@ -71,7 +94,6 @@ export async function POST(req: NextRequest) {
             isRead: false,
           });
 
-          // Dispatch webhook to merchant
           try {
             await dispatchWebhook({
               userId: payout.userId,
@@ -80,6 +102,7 @@ export async function POST(req: NextRequest) {
                 event: 'payout.success',
                 data: {
                   reference: payout.reference,
+                  orderNo: orderNo || payout.externalRef,
                   amount: payout.amount,
                   fee: payout.fee,
                   totalDebit: payout.totalDebit,
@@ -87,7 +110,7 @@ export async function POST(req: NextRequest) {
                   accountName: payout.accountName,
                   bankCode: payout.bankCode,
                   status: 'SUCCESS',
-                  timestamp: new Date().toISOString(),
+                  timestamp: completedAt,
                 },
               },
               req,
@@ -96,25 +119,67 @@ export async function POST(req: NextRequest) {
           } catch (whErr) {
             console.error('[PalmPay Payout Webhook] Dispatch error:', whErr);
           }
-        } else if (orderStatus === 3 || orderStatus === 4) {
-          // Failure / Reversal -> unlock/refund user balance
+        }
+      } else if (orderStatus === 3 || orderStatus === 4 || orderStatus === -1) {
+        // Guard against duplicate failure/reversal webhooks double-refunding the wallet
+        if (payout.status !== 'FAILED' && payout.status !== 'REVERSED') {
+          const nextStatus = orderStatus === 4 ? 'REVERSED' : 'FAILED';
+          await db.payouts.update(payout.id, {
+            status: nextStatus,
+            externalRef: orderNo || payout.externalRef,
+            failureReason: errorMsg,
+          });
+
+          const userTxs = await db.transactions.findByUserId(payout.userId);
+          const matchingTx = userTxs.find(
+            t => t.reference === payout.reference || (orderNo && t.externalRef === orderNo) || t.metadata?.payoutId === payout.id
+          );
+          if (matchingTx) {
+            await db.transactions.update(matchingTx.id, {
+              status: 'failed',
+              narration: `${matchingTx.narration} (${nextStatus}: ${errorMsg})`,
+            });
+          }
+
           const wallet = await db.wallets.findByUserId(payout.userId);
           if (wallet) {
-            const refundAmount = payout.totalDebit || payout.amount;
+            const refundAmount = Number(payout.totalDebit || payout.amount);
+            const balBefore = Number(wallet.balance) || 0;
+            const clearedBefore = Number(wallet.clearedBalance) || 0;
+            const balAfter = Number((balBefore + refundAmount).toFixed(2));
+            const clearedAfter = Number((clearedBefore + refundAmount).toFixed(2));
+
             await db.wallets.update(wallet.id, {
-              balance: Number((wallet.balance + refundAmount).toFixed(2)),
-              clearedBalance: Number((wallet.clearedBalance + refundAmount).toFixed(2)),
+              balance: balAfter,
+              clearedBalance: clearedAfter,
             });
+
+            await db.transactions.create({
+              walletId: wallet.id,
+              userId: payout.userId,
+              type: 'credit',
+              category: 'refund',
+              amount: refundAmount,
+              fee: 0,
+              balanceBefore: balBefore,
+              balanceAfter: balAfter,
+              reference: `REF-${payout.reference}`,
+              externalRef: orderNo || payout.externalRef,
+              narration: `Refund for ${nextStatus.toLowerCase()} payout ${payout.reference}: ${errorMsg}`,
+              status: 'success',
+              isCleared: true,
+              clearedAt: new Date().toISOString(),
+            });
+
             await db.notifications.create({
               userId: payout.userId,
               title: 'Payout Failed & Refunded',
-              message: `Your transfer of ₦${payout.amount.toLocaleString()} failed. ₦${refundAmount.toLocaleString()} has been refunded to your wallet.`,
+              message: `Your transfer of ₦${payout.amount.toLocaleString()} failed (${errorMsg}). ₦${refundAmount.toLocaleString()} has been refunded to your wallet.`,
               type: 'warning',
               isRead: false,
             });
           }
 
-          // Dispatch webhook to merchant
           try {
             await dispatchWebhook({
               userId: payout.userId,
@@ -123,12 +188,14 @@ export async function POST(req: NextRequest) {
                 event: 'payout.failed',
                 data: {
                   reference: payout.reference,
+                  orderNo: orderNo || payout.externalRef,
                   amount: payout.amount,
                   fee: payout.fee,
                   accountNumber: payout.accountNumber,
                   accountName: payout.accountName,
                   bankCode: payout.bankCode,
-                  status: 'FAILED',
+                  status: nextStatus,
+                  reason: errorMsg,
                   timestamp: new Date().toISOString(),
                 },
               },
@@ -140,6 +207,8 @@ export async function POST(req: NextRequest) {
           }
         }
       }
+    } else {
+      console.warn(`[PalmPay Payout Webhook] Payout not found for orderId=${orderId}, orderNo=${orderNo}`);
     }
 
     await db.webhooks.create({
@@ -149,7 +218,7 @@ export async function POST(req: NextRequest) {
       signature: rawSignature,
       signatureValid: true,
       dispatchStatus: 'success',
-      processingResult: `Processed payout status ${orderStatus} for order ${orderNo}`,
+      processingResult: `Processed payout status ${orderStatus} for order ${orderId || orderNo}`,
       createdAt: new Date().toISOString(),
     });
 

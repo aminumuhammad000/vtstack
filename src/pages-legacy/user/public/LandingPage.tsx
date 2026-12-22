@@ -11,20 +11,12 @@ import {
     Code,
     Terminal,
     Server,
-    Send,
-    BookOpen,
-    Sparkles,
-    ChevronRight,
-    Clock,
-    Calendar
+    Send
 } from 'lucide-react';
 import { Navbar } from '@/components/public/Navbar';
 import { Footer } from '@/components/public/Footer';
-import { BLOG_POSTS } from '@/lib/blog-data';
 
 export const LandingPage: React.FC = () => {
-    const featuredPost = BLOG_POSTS[0];
-    const recentPosts = BLOG_POSTS.slice(1, 7);
     return (
         <div className="min-h-screen bg-white font-sans text-gray-900 selection:bg-primary-100 selection:text-primary-900">
             <Navbar transparent />
@@ -204,126 +196,6 @@ export const LandingPage: React.FC = () => {
                             </ul>
                             <Link to="/contact" className="block w-full py-3 px-4 bg-white border border-gray-200 text-gray-900 font-bold rounded-xl text-center hover:border-primary-500 hover:text-primary-600 transition-colors">Contact Sales</Link>
                         </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* Blog & Nigeria Payments Knowledge Base Section */}
-            <section id="blog" className="py-24 bg-slate-50 border-y border-gray-100">
-                <div id="guides" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex flex-col md:flex-row md:items-end md:justify-between mb-12">
-                        <div className="max-w-2xl">
-                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-100 text-primary-800 text-xs font-bold uppercase tracking-wider mb-3">
-                                <Sparkles size={14} className="text-primary-600" />
-                                VTStack Blog & Guides
-                            </div>
-                            <h2 className="text-3xl md:text-5xl font-black text-gray-900 tracking-tight">Payments, APIs & Fintech Insights for Nigeria</h2>
-                            <p className="text-gray-600 text-base md:text-lg mt-3">
-                                Practical articles and step-by-step guides on integrating payment APIs, generating PalmPay virtual accounts, securing webhooks, and scaling digital businesses in Nigeria.
-                            </p>
-                        </div>
-                        <div className="mt-6 md:mt-0">
-                            <Link to="/blog" className="inline-flex items-center gap-2 px-6 py-3 bg-gray-900 hover:bg-primary-600 text-white font-bold rounded-2xl shadow-md transition-all text-sm group">
-                                <BookOpen size={16} />
-                                View All Articles
-                                <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
-                            </Link>
-                        </div>
-                    </div>
-
-                    {/* Featured Article */}
-                    {featuredPost && (
-                        <Link
-                            to={`/blog/${featuredPost.slug}`}
-                            className="block mb-10 bg-white rounded-3xl p-8 md:p-10 border border-gray-200/80 hover:border-primary-300 shadow-sm hover:shadow-2xl hover:shadow-primary-500/10 transition-all duration-300 group relative overflow-hidden"
-                        >
-                            <div className="absolute top-0 right-0 w-72 h-72 bg-primary-50 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none"></div>
-                            <div className="relative z-10 grid lg:grid-cols-12 gap-8 items-center">
-                                <div className="lg:col-span-8">
-                                    <div className="flex flex-wrap items-center gap-3 mb-4">
-                                        <span className="px-3 py-1 rounded-full bg-primary-600 text-white text-[11px] font-bold uppercase tracking-wider">
-                                            Featured Article
-                                        </span>
-                                        <span className="px-3 py-1 rounded-full bg-primary-50 text-primary-700 text-xs font-bold">
-                                            {featuredPost.category}
-                                        </span>
-                                        <span className="inline-flex items-center gap-1 text-xs text-gray-500 font-medium">
-                                            <Clock size={13} />
-                                            {featuredPost.readTime}
-                                        </span>
-                                        <span className="inline-flex items-center gap-1 text-xs text-gray-500 font-medium">
-                                            <Calendar size={13} />
-                                            {featuredPost.publishedAt}
-                                        </span>
-                                    </div>
-                                    <h3 className="text-2xl md:text-4xl font-black text-gray-900 group-hover:text-primary-600 transition-colors leading-tight mb-4">
-                                        {featuredPost.title}
-                                    </h3>
-                                    <p className="text-gray-600 text-sm md:text-base leading-relaxed mb-6 max-w-2xl">
-                                        {featuredPost.excerpt}
-                                    </p>
-                                    <div className="flex flex-wrap gap-2">
-                                        {featuredPost.tags.slice(0, 5).map((tag, idx) => (
-                                            <span key={idx} className="text-[11px] font-semibold bg-slate-50 text-gray-600 px-2.5 py-1 rounded-lg border border-gray-200/70">
-                                                #{tag}
-                                            </span>
-                                        ))}
-                                    </div>
-                                </div>
-                                <div className="lg:col-span-4 flex flex-col lg:items-end justify-between gap-6">
-                                    <div className="flex items-center gap-3">
-                                        <img
-                                            src={featuredPost.author.avatar}
-                                            alt={featuredPost.author.name}
-                                            className="w-11 h-11 rounded-full object-cover border border-gray-200"
-                                        />
-                                        <div>
-                                            <p className="text-sm font-bold text-gray-900">{featuredPost.author.name}</p>
-                                            <p className="text-xs text-gray-500">{featuredPost.author.role}</p>
-                                        </div>
-                                    </div>
-                                    <span className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-primary-600 group-hover:bg-primary-700 text-white text-sm font-bold shadow-lg shadow-primary-500/20 transition-all">
-                                        Read Full Article
-                                        <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
-                                    </span>
-                                </div>
-                            </div>
-                        </Link>
-                    )}
-
-                    {/* Latest Articles Grid */}
-                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-                        {recentPosts.map((post) => (
-                            <Link
-                                key={post.slug}
-                                to={`/blog/${post.slug}`}
-                                className="bg-white rounded-3xl p-8 border border-gray-200/80 hover:border-primary-300 shadow-sm hover:shadow-xl hover:shadow-primary-500/10 transition-all duration-300 flex flex-col justify-between group"
-                            >
-                                <div>
-                                    <div className="flex items-center justify-between gap-2 mb-3">
-                                        <span className="text-xs font-bold text-primary-600 uppercase tracking-wider">
-                                            {post.category}
-                                        </span>
-                                        <span className="text-[11px] font-medium text-gray-400 whitespace-nowrap">
-                                            {post.readTime}
-                                        </span>
-                                    </div>
-                                    <h3 className="text-xl font-bold text-gray-900 group-hover:text-primary-600 transition-colors mb-3 line-clamp-2">
-                                        {post.title}
-                                    </h3>
-                                    <p className="text-gray-600 text-sm leading-relaxed mb-6 line-clamp-3">
-                                        {post.excerpt}
-                                    </p>
-                                </div>
-                                <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                                    <span className="text-[11px] text-gray-400 font-medium">{post.publishedAt}</span>
-                                    <div className="flex items-center gap-1 text-xs font-bold text-primary-600 group-hover:translate-x-1 transition-transform">
-                                        <span>Read Article</span>
-                                        <ChevronRight size={14} />
-                                    </div>
-                                </div>
-                            </Link>
-                        ))}
                     </div>
                 </div>
             </section>

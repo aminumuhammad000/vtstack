@@ -34,6 +34,24 @@ export interface PalmPayBank {
   name: string;
 }
 
+export interface PalmPayTransferInput {
+  orderId: string;
+  amountInKobo: number;
+  payeeBankCode: string;
+  payeeBankAccNo: string;
+  payeeName: string;
+  remark?: string;
+  notifyUrl?: string;
+}
+
+export interface PalmPayTransferResponse {
+  orderNo: string;
+  orderId: string;
+  orderStatus?: number | string;
+  status: 'PROCESSING' | 'SUCCESS' | 'FAILED';
+  raw: any;
+}
+
 export interface PalmPayWebhookDeposit {
   orderNo: string;
   orderStatus: number | string;
@@ -311,16 +329,27 @@ export class PalmPayService {
       throw new Error('Bank verification is unavailable: PalmPay app ID is not configured.');
     }
 
-    const payload: Record<string, any> = {
-      requestTime: Date.now(),
-      version: 'V1.1',
-      nonceStr: crypto.randomBytes(16).toString('hex'),
-      bankCode: input.bankCode,
-      bankAccNo: input.accountNumber,
-    };
+    const isPalmPayAccount = input.bankCode === '100033';
+    const payload: Record<string, any> = isPalmPayAccount
+      ? {
+          requestTime: Date.now(),
+          version: 'V1.1',
+          nonceStr: crypto.randomBytes(16).toString('hex'),
+          palmpayAccNo: input.accountNumber,
+        }
+      : {
+          requestTime: Date.now(),
+          version: 'V1.1',
+          nonceStr: crypto.randomBytes(16).toString('hex'),
+          bankCode: input.bankCode,
+          bankAccNo: input.accountNumber,
+        };
+    const pathSuffix = isPalmPayAccount
+      ? '/payment/merchant/payout/queryAccount'
+      : '/payment/merchant/payout/queryBankAccount';
     const endpoint = this.baseUrl.endsWith('/api/v2')
-      ? `${this.baseUrl}/payment/merchant/payout/queryBankAccount`
-      : `${this.baseUrl}/api/v2/payment/merchant/payout/queryBankAccount`;
+      ? `${this.baseUrl}${pathSuffix}`
+      : `${this.baseUrl}/api/v2${pathSuffix}`;
 
     const response = await fetch(endpoint, {
       method: 'POST',
@@ -348,9 +377,15 @@ export class PalmPayService {
 
     const data = result.data;
     if (!data) throw new Error('PalmPay could not verify this account');
-    const status = String(data.Status ?? data.status ?? '').toLowerCase();
-    if (status && status !== 'success' && status !== '0') {
-      throw new Error(data.errorMessage || 'PalmPay could not verify this account');
+    if (isPalmPayAccount) {
+      if (data.accountStatus !== undefined && Number(data.accountStatus) !== 0) {
+        throw new Error('PalmPay account is unavailable');
+      }
+    } else {
+      const status = String(data.Status ?? data.status ?? '').toLowerCase();
+      if (status && status !== 'success' && status !== '0') {
+        throw new Error(data.errorMessage || 'PalmPay could not verify this account');
+      }
     }
     const accountName = data.accountName || data.accountname || data.account_name;
     if (!accountName) throw new Error('PalmPay did not return an account name');
@@ -359,6 +394,135 @@ export class PalmPayService {
       accountName,
       accountNumber: input.accountNumber,
       bankCode: input.bankCode,
+    };
+  }
+
+  /**
+   * Resolve the public payout callback URL for PalmPay webhooks.
+   */
+  public getPayoutNotifyUrl(): string {
+    if (process.env.PALMPAY_PAYOUT_NOTIFY_URL) {
+      return process.env.PALMPAY_PAYOUT_NOTIFY_URL.trim();
+    }
+    const envWebhookBase = (process.env.WEBHOOK_BASE_URL || '').trim().replace(/\/+$/, '');
+    if (envWebhookBase && envWebhookBase.includes('vtstack.ng')) {
+      const base = envWebhookBase.replace(/\/api\/webhooks$/, '');
+      return `${base}/api/webhooks/palmpay/payout`;
+    }
+    return 'https://vtstack.ng/api/webhooks/palmpay/payout';
+  }
+
+  /**
+   * Initiate a real NGN bank transfer / payout via PalmPay V2 API.
+   * POST /api/v2/merchant/payment/payout
+   */
+  public async initiateTransfer(input: PalmPayTransferInput): Promise<PalmPayTransferResponse> {
+    await this.syncSettings();
+
+    if (!this.privateKey) {
+      const err: any = new Error('Payout unavailable: PalmPay merchant private key is not configured.');
+      err.isDefiniteRejection = true;
+      throw err;
+    }
+    if (!this.appId) {
+      const err: any = new Error('Payout unavailable: PalmPay app ID is not configured.');
+      err.isDefiniteRejection = true;
+      throw err;
+    }
+    if (!/^\d{10}$/.test(input.payeeBankAccNo)) {
+      const err: any = new Error('Beneficiary account number must be exactly 10 digits.');
+      err.isDefiniteRejection = true;
+      throw err;
+    }
+    const amountInKobo = Math.round(Number(input.amountInKobo));
+    if (!Number.isFinite(amountInKobo) || amountInKobo <= 0) {
+      const err: any = new Error('Invalid payout transfer amount.');
+      err.isDefiniteRejection = true;
+      throw err;
+    }
+
+    const notifyUrl = input.notifyUrl || this.getPayoutNotifyUrl();
+    const payload: Record<string, any> = {
+      requestTime: Date.now(),
+      version: 'V1.1',
+      nonceStr: crypto.randomBytes(16).toString('hex'),
+      orderId: input.orderId,
+      payeeName: input.payeeName.trim(),
+      payeeBankCode: input.payeeBankCode.trim(),
+      payeeBankAccNo: input.payeeBankAccNo.trim(),
+      amount: amountInKobo,
+      currency: 'NGN',
+      notifyUrl,
+      remark: (input.remark || 'VTStack Payout').slice(0, 100),
+    };
+
+    const endpoint = this.baseUrl.endsWith('/api/v2')
+      ? `${this.baseUrl}/merchant/payment/payout`
+      : `${this.baseUrl}/api/v2/merchant/payment/payout`;
+
+    console.log(`[PalmPay Payout] Calling ${endpoint} orderId=${input.orderId} amountKobo=${amountInKobo} bank=${input.payeeBankCode} acc=***${input.payeeBankAccNo.slice(-4)} notifyUrl=${notifyUrl}`);
+
+    let response: Response;
+    try {
+      response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          CountryCode: 'NG',
+          Authorization: `Bearer ${this.appId}`,
+          Signature: this.generateSignature(payload),
+        },
+        body: JSON.stringify(payload),
+      });
+    } catch (networkErr: any) {
+      const err: any = new Error(`Network error contacting PalmPay payout gateway: ${networkErr?.message || 'connection failed'}`);
+      err.isDefiniteRejection = false;
+      throw err;
+    }
+
+    const responseText = await response.text();
+    let result: any;
+    try {
+      result = JSON.parse(responseText);
+    } catch {
+      const err: any = new Error(`PalmPay payout gateway returned non-JSON response (HTTP ${response.status}): ${responseText.slice(0, 200)}`);
+      err.isDefiniteRejection = response.status >= 400 && response.status < 500;
+      throw err;
+    }
+
+    console.log(`[PalmPay Payout Response] orderId=${input.orderId}:`, JSON.stringify(result));
+
+    const isSuccess = response.ok && result.respCode === '00000000';
+    if (!isSuccess) {
+      const msg = result.respMsg || result.message || `PalmPay payout failed (${result.respCode || response.status})`;
+      const err: any = new Error(msg);
+      // Explicit PalmPay respCode rejection (other than system/timeout unknowns) means transfer was not accepted
+      err.respCode = result.respCode;
+      err.isDefiniteRejection = true;
+      throw err;
+    }
+
+    const data = result.data || {};
+    const orderStatus = data.orderStatus;
+    const statusNum = Number(orderStatus);
+    let status: 'PROCESSING' | 'SUCCESS' | 'FAILED' = 'PROCESSING';
+    if (statusNum === 2) status = 'SUCCESS';
+    else if (statusNum === 3 || statusNum === 4 || statusNum === -1) status = 'FAILED';
+
+    if (status === 'FAILED') {
+      const err: any = new Error(data.errorMsg || data.message || 'PalmPay rejected the transfer.');
+      err.isDefiniteRejection = true;
+      err.orderNo = data.orderNo;
+      throw err;
+    }
+
+    return {
+      orderNo: data.orderNo || input.orderId,
+      orderId: data.orderId || input.orderId,
+      orderStatus,
+      status,
+      raw: data,
     };
   }
 

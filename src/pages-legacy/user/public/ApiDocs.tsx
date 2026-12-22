@@ -762,7 +762,9 @@ sendPayout({
                             </div>
                             <div className="mt-12 pt-12 border-t border-gray-50 flex flex-col md:flex-row items-center justify-between gap-6">
                                 <p className="text-xs text-gray-400">© 2026 VTStack Documentation. Powered by VTfree Infrastructure.</p>
-                                <div className="flex gap-8">
+                                <div className="flex flex-wrap justify-center gap-6">
+                                    <Link to="/terms" className="text-xs font-bold text-gray-500 hover:text-primary-docs">Terms of Service</Link>
+                                    <Link to="/privacy" className="text-xs font-bold text-gray-500 hover:text-primary-docs">Privacy Policy</Link>
                                     <Link to="/contact" className="text-xs font-bold text-gray-500 hover:text-primary-docs">Support</Link>
                                     <Link to="/status" className="text-xs font-bold text-gray-500 hover:text-primary-docs">Service Status</Link>
                                     <a href="#" className="text-xs font-bold text-gray-500 hover:text-primary-docs">GitHub API</a>

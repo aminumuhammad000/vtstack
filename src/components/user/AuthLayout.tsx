@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 
 export const AuthLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     return (
@@ -19,12 +20,12 @@ export const AuthLayout: React.FC<{ children: React.ReactNode }> = ({ children }
                     <p className="text-xs text-gray-400 font-medium">
                         © {new Date().getFullYear()} VTStack. Protected by enterprise-grade security.
                     </p>
-                    <div className="flex items-center justify-center gap-4 text-[10px] text-gray-300 uppercase tracking-widest font-semibold">
-                        <span>Privacy</span>
+                    <div className="flex items-center justify-center gap-4 text-[10px] text-gray-400 uppercase tracking-widest font-semibold">
+                        <Link href="/privacy" className="hover:text-primary-600 transition-colors">Privacy</Link>
                         <span>•</span>
-                        <span>Terms</span>
+                        <Link href="/terms" className="hover:text-primary-600 transition-colors">Terms</Link>
                         <span>•</span>
-                        <span>Help</span>
+                        <Link href="/contact" className="hover:text-primary-600 transition-colors">Help</Link>
                     </div>
                 </div>
             </div>

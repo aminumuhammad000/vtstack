@@ -426,8 +426,14 @@ export const Payout: React.FC = () => {
                             <CheckCircle2 size={40} className="text-green-600 relative z-10" />
                         </div>
 
-                        <h2 className="text-2xl font-black text-gray-900 mb-2">Withdrawal Successful!</h2>
-                        <p className="text-sm text-gray-500 font-medium mb-6">Your funds are on the way to your bank account.</p>
+                        <h2 className="text-2xl font-black text-gray-900 mb-2">
+                            {transferResult.status === 'SUCCESS' ? 'Withdrawal Successful!' : 'Withdrawal Submitted'}
+                        </h2>
+                        <p className="text-sm text-gray-500 font-medium mb-6">
+                            {transferResult.status === 'SUCCESS'
+                                ? 'Your funds have been delivered to your bank account.'
+                                : 'Your transfer has been sent to PalmPay and is currently processing.'}
+                        </p>
 
                         <div className="w-full bg-gray-50 rounded-2xl p-5 border border-gray-100 space-y-4">
                             <div className="flex justify-between items-center pb-3 border-b border-gray-100 border-dashed">
@@ -450,10 +456,17 @@ export const Payout: React.FC = () => {
 
                             <div className="flex justify-between items-center pt-2">
                                 <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Status</span>
-                                <span className="text-[10px] font-bold text-green-700 bg-green-100 px-2 py-1 rounded-full flex items-center gap-1">
-                                    <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></div>
-                                    Processing
-                                </span>
+                                {transferResult.status === 'SUCCESS' ? (
+                                    <span className="text-[10px] font-bold text-green-700 bg-green-100 px-2 py-1 rounded-full flex items-center gap-1">
+                                        <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
+                                        Completed
+                                    </span>
+                                ) : (
+                                    <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-1 rounded-full flex items-center gap-1">
+                                        <div className="w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse"></div>
+                                        Processing
+                                    </span>
+                                )}
                             </div>
                         </div>
                     </div>
