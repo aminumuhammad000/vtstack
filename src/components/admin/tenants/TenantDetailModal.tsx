@@ -113,8 +113,13 @@ const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
     const handleRequestOtp = async () => {
         try {
             setIsRequestingOtp(true);
-            await adminApi.requestAdjustmentOtp();
-            toast.success('Security code sent to authorized email');
+            const parsedAmount = adjustmentData.amount ? parseFloat(adjustmentData.amount) : undefined;
+            const res = await adminApi.requestAdjustmentOtp({
+                type: adjustmentData.type,
+                amount: parsedAmount && !isNaN(parsedAmount) && parsedAmount > 0 ? parsedAmount : undefined,
+                tenantEmail: fullTenant.email,
+            });
+            toast.success(res?.message || 'Security code sent to authorized email');
         } catch (error: any) {
             toast.error(error.response?.data?.message || 'Failed to send security code');
         } finally {
@@ -124,8 +129,14 @@ const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
 
     const handleManualAdjustment = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!adjustmentData.amount || !adjustmentData.narration || !adjustmentData.securityPassword || !adjustmentData.securityOtp) {
+        const trimmedOtp = adjustmentData.securityOtp.trim();
+        if (!adjustmentData.amount || !adjustmentData.narration || !adjustmentData.securityPassword || !trimmedOtp) {
             toast.error('All fields including Security Password and OTP are required');
+            return;
+        }
+
+        if (!/^\d{6}$/.test(trimmedOtp)) {
+            toast.error('Please enter a valid 6-digit security OTP');
             return;
         }
 
@@ -142,7 +153,7 @@ const TenantDetailModal: React.FC<TenantDetailModalProps> = ({
                 type: adjustmentData.type,
                 narration: adjustmentData.narration,
                 securityPassword: adjustmentData.securityPassword,
-                securityOtp: adjustmentData.securityOtp
+                securityOtp: trimmedOtp
             });
             toast.success(`Wallet ${adjustmentData.type}ed successfully`);
             setAdjustmentData({ 

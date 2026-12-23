@@ -608,3 +608,115 @@ export async function sendWebhookDeliveryFailedEmail(params: {
     text: `Hello ${name},\n\nWe attempted to deliver webhook ${event} (Ref: ${reference}) to ${targetUrl}, but your endpoint responded with: ${statusCode ? `HTTP ${statusCode}` : ''} ${errorMessage || 'Failed'}.\n\nPlease inspect the error details in your logs at ${appUrl}/app/logs.`,
   });
 }
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export async function sendWalletAdjustmentOtpEmail(
+  email: string,
+  otp: string,
+  context?: {
+    adminEmail?: string;
+    tenantEmail?: string;
+    type?: 'credit' | 'debit';
+    amount?: number;
+  }
+) {
+  let companyName = 'VTStack';
+  try {
+    const settings = await db.systemSettings.get();
+    if (settings?.general?.companyName) {
+      companyName = String(settings.general.companyName);
+    }
+  } catch {
+    // fallback to default company name
+  }
+
+  const detailRows: string[] = [];
+  const textDetails: string[] = [];
+
+  if (context?.type === 'credit' || context?.type === 'debit') {
+    const label = context.type === 'credit' ? 'Credit (+)' : 'Debit (-)';
+    detailRows.push(
+      `<tr><td style="padding: 6px 0; color: #64748b;">Action:</td><td style="padding: 6px 0; color: ${context.type === 'credit' ? '#15803d' : '#dc2626'}; font-weight: 700; text-align: right;">${label}</td></tr>`
+    );
+    textDetails.push(`Action: ${label}`);
+  }
+
+  if (typeof context?.amount === 'number' && Number.isFinite(context.amount) && context.amount > 0) {
+    const formattedAmount = `₦${context.amount.toLocaleString()}`;
+    detailRows.push(
+      `<tr><td style="padding: 6px 0; color: #64748b;">Amount:</td><td style="padding: 6px 0; color: #1e293b; font-weight: 700; text-align: right;">${escapeHtml(formattedAmount)}</td></tr>`
+    );
+    textDetails.push(`Amount: ${formattedAmount}`);
+  }
+
+  if (context?.tenantEmail) {
+    const safeTenantEmail = escapeHtml(context.tenantEmail);
+    detailRows.push(
+      `<tr><td style="padding: 6px 0; color: #64748b;">Target User:</td><td style="padding: 6px 0; color: #1e293b; font-weight: 600; text-align: right;">${safeTenantEmail}</td></tr>`
+    );
+    textDetails.push(`Target User: ${context.tenantEmail}`);
+  }
+
+  if (context?.adminEmail) {
+    const safeAdminEmail = escapeHtml(context.adminEmail);
+    detailRows.push(
+      `<tr><td style="padding: 6px 0; color: #64748b;">Initiated By:</td><td style="padding: 6px 0; color: #1e293b; font-weight: 600; text-align: right;">${safeAdminEmail}</td></tr>`
+    );
+    textDetails.push(`Initiated By: ${context.adminEmail}`);
+  }
+
+  const detailsBlock = detailRows.length
+    ? `<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; margin: 16px 0;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px;">${detailRows.join('')}</table>
+      </div>`
+    : '';
+
+  const safeCompany = escapeHtml(companyName);
+  const safeOtp = escapeHtml(otp);
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 32px 24px; border: 1px solid #e2e8f0; border-top: 4px solid #ef4444; border-radius: 12px; background: #ffffff;">
+      <div style="margin-bottom: 20px; text-align: center;">
+        <h1 style="color: #ef4444; margin: 0; font-size: 22px; font-weight: 800;">Security Alert: Manual Wallet Adjustment</h1>
+        <p style="color: #64748b; margin: 6px 0 0 0; font-size: 14px;">${safeCompany} Admin Authorization</p>
+      </div>
+      <div style="background: #f8fafc; border-radius: 8px; padding: 24px; margin-bottom: 20px;">
+        <p style="color: #334155; font-size: 14px; margin: 0 0 12px 0; line-height: 1.5;">
+          A manual wallet adjustment (credit/debit) is being initiated on ${safeCompany}. Use the one-time authorization code below to complete this operation:
+        </p>
+        ${detailsBlock}
+        <div style="text-align: center; margin: 24px 0;">
+          <span style="display: inline-block; font-size: 36px; font-weight: 800; letter-spacing: 10px; color: #111827; background: #fee2e2; padding: 16px 28px; border-radius: 12px; font-family: monospace;">
+            ${safeOtp}
+          </span>
+        </div>
+        <p style="color: #991b1b; font-size: 13px; font-weight: 600; margin: 0 0 8px 0; text-align: center;">
+          If you did not initiate this action, please secure your admin account immediately.
+        </p>
+        <p style="color: #64748b; font-size: 12px; margin: 0; text-align: center;">
+          This code expires in 5 minutes and can only be used once.
+        </p>
+      </div>
+      <div style="text-align: center; color: #94a3b8; font-size: 12px; border-top: 1px solid #f1f5f9; padding-top: 16px;">
+        &copy; ${new Date().getFullYear()} ${safeCompany}. All rights reserved.
+      </div>
+    </div>
+  `;
+
+  const textSummary = textDetails.length ? `\n${textDetails.join('\n')}\n` : '\n';
+
+  return sendEmail({
+    to: email,
+    subject: 'Wallet Adjustment Security Code',
+    html,
+    text: `A manual wallet adjustment (credit/debit) is being initiated on ${companyName}.${textSummary}\nYour authorization OTP is: ${otp}\n\nThis code expires in 5 minutes and can only be used once. If you did not initiate this action, please secure your admin account immediately.`,
+  });
+}

@@ -183,16 +183,16 @@ export const adminApi = {
     toggleTenantSettlement: async (id: string, enabled: boolean): Promise<void> => {
         await api.patch(`/admin/tenants/${id}/settlement`, { enabled });
     },
-    fundTenantWallet: async (id: string, amount: number, reason?: string): Promise<any> => {
-        const response = await api.post<ApiResponse<any>>(`/admin/tenants/${id}/fund`, { amount, reason });
+    fundTenantWallet: async (id: string, amount: number, securityOtp: string, reason?: string): Promise<any> => {
+        const response = await api.post<ApiResponse<any>>(`/admin/tenants/${id}/fund`, { amount, reason, securityOtp });
         return response.data;
     },
-    adjustTenantWallet: async (id: string, data: { amount: number; type: 'credit' | 'debit'; narration: string; securityPassword?: string; securityOtp?: string }): Promise<any> => {
+    adjustTenantWallet: async (id: string, data: { amount: number; type: 'credit' | 'debit'; narration: string; securityPassword?: string; securityOtp: string }): Promise<any> => {
         const response = await api.post<ApiResponse<any>>(`/admin/tenants/${id}/adjust-wallet`, data);
         return response.data;
     },
-    requestAdjustmentOtp: async (): Promise<any> => {
-        const response = await api.post<ApiResponse<any>>('/admin/tenants/request-adjustment-otp');
+    requestAdjustmentOtp: async (context?: { type?: 'credit' | 'debit'; amount?: number; tenantEmail?: string }): Promise<any> => {
+        const response = await api.post<ApiResponse<any>>('/admin/tenants/request-adjustment-otp', context || {});
         return response.data;
     },
     getAllVirtualAccounts: async (): Promise<any[]> => {
