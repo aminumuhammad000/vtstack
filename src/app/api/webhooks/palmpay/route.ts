@@ -34,13 +34,7 @@ export async function POST(req: NextRequest) {
       body = {};
     }
 
-    console.log('[PalmPay Webhook] Incoming notification received:');
-    console.log('[PalmPay Webhook] Headers:', {
-      signature: req.headers.get('signature'),
-      'x-palm-signature': req.headers.get('x-palm-signature'),
-      sign: req.headers.get('sign'),
-    });
-    console.log('[PalmPay Webhook] Body:', JSON.stringify(body, null, 2));
+    console.log('[PalmPay Webhook] Incoming notification received');
 
     // 1. Signature Verification
     const rawSignature =
@@ -51,8 +45,9 @@ export async function POST(req: NextRequest) {
       '';
 
     const isValidSignature = palmpayService.verifyWebhookSignature(rawBody, rawSignature, body);
+    const skipVerify = process.env.NODE_ENV !== 'production' && process.env.PALMPAY_SKIP_SIG_VERIFY === 'true';
 
-    if (!isValidSignature && process.env.PALMPAY_SKIP_SIG_VERIFY !== 'true') {
+    if (!isValidSignature && !skipVerify) {
       console.warn('[PalmPay Webhook] ❌ Invalid signature received');
       await db.webhooks.create({
         source: 'palmpay',
@@ -89,13 +84,11 @@ export async function POST(req: NextRequest) {
 
     console.log(`[PalmPay Webhook] Order: ${orderNo}, Amount: ₦${amount}, VA: ${virtualAccountNo}, Status: ${orderStatus}`);
 
-    // Verify deposit status is success: PalmPay uses 2 (or 'SUCCESS', '00', 1)
+    // Verify deposit status is final success: PalmPay uses 2 (or 'SUCCESS', '00'). Never credit pending status 1.
     const isSuccess =
       orderStatus === 2 ||
       orderStatus === '2' ||
       orderStatus === 'SUCCESS' ||
-      orderStatus === 1 ||
-      orderStatus === '1' ||
       orderStatus === '00';
 
     if (!isSuccess) {

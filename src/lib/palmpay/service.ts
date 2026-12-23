@@ -87,79 +87,22 @@ export class PalmPayService {
   }
 
   private loadKeys() {
-    // 1. Private Key (Merchant Private Key used to sign requests sent to PalmPay)
-    let priv = process.env.PALMPAY_PRIVATE_KEY || '';
-    if (!priv) {
-      const candidates = [
-        path.join(process.cwd(), 'legacy/server/src/config/palmpay_private_key.pem'),
-        path.join(process.cwd(), 'palmpay_private_key.pem')
-      ];
-      for (const p of candidates) {
-        if (fs.existsSync(p)) {
-          try {
-            priv = fs.readFileSync(p, 'utf8');
-            break;
-          } catch (e) {}
-        }
-      }
-    }
-
+    // 1. Private Key (Merchant Private Key used to sign requests sent to PalmPay) — strictly from env or system_settings
+    const priv = process.env.PALMPAY_PRIVATE_KEY || '';
     if (priv) {
-      let formatted = priv.trim().replace(/^["']|["']$/g, '').replace(/\\n/g, '\n');
-      if (!formatted.startsWith('-----BEGIN PRIVATE KEY-----') && !formatted.startsWith('-----BEGIN RSA PRIVATE KEY-----')) {
-        formatted = `-----BEGIN PRIVATE KEY-----\n${formatted}\n-----END PRIVATE KEY-----`;
-      }
-      this.privateKey = formatted;
+      this.privateKey = this.formatPrivateKey(priv);
     }
 
-    // 2. Public Key (PalmPay Public Key used to verify webhooks received from PalmPay)
-    let pub = process.env.PALMPAY_PUBLIC_KEY || '';
-    if (!pub) {
-      const candidates = [
-        path.join(process.cwd(), 'legacy/server/src/config/palmpay_public_key.pem'),
-        path.join(process.cwd(), 'palmpay_public_key.pem')
-      ];
-      for (const p of candidates) {
-        if (fs.existsSync(p)) {
-          try {
-            pub = fs.readFileSync(p, 'utf8');
-            break;
-          } catch (e) {}
-        }
-      }
-    }
-
+    // 2. Public Key (PalmPay Public Key used to verify webhooks received from PalmPay) — strictly from env or system_settings
+    const pub = process.env.PALMPAY_PUBLIC_KEY || '';
     if (pub) {
-      let formatted = pub.trim().replace(/^["']|["']$/g, '').replace(/\\n/g, '\n');
-      if (!formatted.startsWith('-----BEGIN PUBLIC KEY-----')) {
-        formatted = `-----BEGIN PUBLIC KEY-----\n${formatted}\n-----END PUBLIC KEY-----`;
-      }
-      this.publicKey = formatted;
+      this.publicKey = this.formatPublicKey(pub);
     }
 
-    // 3. Merchant Public Key (Used to verify simulated / merchant-signed test webhooks)
-    let merchantPub = process.env.PALMPAY_MERCHANT_PUBLIC_KEY || '';
-    if (!merchantPub) {
-      const candidates = [
-        path.join(process.cwd(), 'legacy/server/src/config/palmpay_merchant_public_key.pem'),
-        path.join(process.cwd(), 'palmpay_merchant_public_key.pem')
-      ];
-      for (const p of candidates) {
-        if (fs.existsSync(p)) {
-          try {
-            merchantPub = fs.readFileSync(p, 'utf8');
-            break;
-          } catch (e) {}
-        }
-      }
-    }
-
+    // 3. Merchant Public Key (no longer trusted for webhook verification; loaded from env only if explicitly set)
+    const merchantPub = process.env.PALMPAY_MERCHANT_PUBLIC_KEY || '';
     if (merchantPub) {
-      let formatted = merchantPub.trim().replace(/^["']|["']$/g, '').replace(/\\n/g, '\n');
-      if (!formatted.startsWith('-----BEGIN PUBLIC KEY-----')) {
-        formatted = `-----BEGIN PUBLIC KEY-----\n${formatted}\n-----END PUBLIC KEY-----`;
-      }
-      this.merchantPublicKey = formatted;
+      this.merchantPublicKey = this.formatPublicKey(merchantPub);
     }
   }
 
@@ -574,8 +517,8 @@ export class PalmPayService {
    * Verify incoming Webhook signature from PalmPay
    */
   public verifyWebhookSignature(rawPayload: string, rawSignature: string, body?: any): boolean {
-    if (process.env.PALMPAY_SKIP_SIG_VERIFY === 'true') {
-      console.warn('[PalmPay Webhook] ⚠️ PALMPAY_SKIP_SIG_VERIFY=true is active. Skipping signature validation.');
+    if (process.env.NODE_ENV !== 'production' && process.env.PALMPAY_SKIP_SIG_VERIFY === 'true') {
+      console.warn('[PalmPay Webhook] ⚠️ PALMPAY_SKIP_SIG_VERIFY=true is active (non-production). Skipping signature validation.');
       return true;
     }
 
@@ -601,10 +544,10 @@ export class PalmPayService {
       } catch (e) {}
     }
 
-    // 2. RSA Verification with PalmPay Public Key (and Merchant Public Key for tests)
-    const candidateKeys = [this.publicKey, this.merchantPublicKey].filter(Boolean);
+    // 2. RSA Verification strictly with PalmPay's official Public Key (never the merchant public key)
+    const candidateKeys = [this.publicKey].filter(Boolean);
     if (candidateKeys.length === 0) {
-      console.warn('[PalmPay Webhook] No public key loaded, unable to verify RSA signature');
+      console.warn('[PalmPay Webhook] No PalmPay public key loaded, unable to verify RSA signature');
       return false;
     }
 

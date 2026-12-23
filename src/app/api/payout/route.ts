@@ -7,6 +7,8 @@ import { calculatePayoutFee } from '@/lib/fees';
 import palmpayService from '@/lib/palmpay/service';
 import bcrypt from 'bcryptjs';
 
+const inFlightPayoutUsers = new Set<string>();
+
 export async function GET(req: NextRequest) {
   try {
     const user = await getAuthenticatedUser(req);
@@ -56,6 +58,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'Invalid payout amount' }, { status: 400 });
     }
 
+    if (inFlightPayoutUsers.has(user.id)) {
+      return NextResponse.json(
+        { success: false, message: 'Another payout is currently being processed for your account. Please wait a moment.' },
+        { status: 409 }
+      );
+    }
+
     const wallet = await db.wallets.findByUserId(user.id);
     if (!wallet) {
       return NextResponse.json({ success: false, message: 'Wallet not found' }, { status: 404 });
@@ -71,6 +80,12 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: false, message: 'Invalid transaction PIN' }, { status: 400 });
       }
     }
+
+    inFlightPayoutUsers.add(user.id);
+    let payoutDebited = false;
+    try {
+    // Re-fetch wallet inside the per-user lock to prevent concurrent double-spend
+    const lockedWallet = (await db.wallets.findByUserId(user.id)) || wallet;
 
     // Check if recipient is internal VA (still transferred via PalmPay rail, fee rule applied)
     const va = await db.virtualAccounts.findByAccountNumber(accountNumber);
@@ -89,8 +104,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const balanceBefore = Number(wallet.balance) || 0;
-    const clearedBefore = Number(wallet.clearedBalance) || 0;
+    const balanceBefore = Number(lockedWallet.balance) || 0;
+    const clearedBefore = Number(lockedWallet.clearedBalance) || 0;
     const availableBal = clearedBefore > 0 ? clearedBefore : balanceBefore;
     if (availableBal < fees.totalDebit) {
       return NextResponse.json(
@@ -129,14 +144,15 @@ export async function POST(req: NextRequest) {
     const newCleared = clearedBefore > 0
       ? Number(Math.max(0, clearedBefore - fees.totalDebit).toFixed(2))
       : 0;
-    await db.wallets.update(wallet.id, {
+    await db.wallets.update(lockedWallet.id, {
       balance: newBalance,
       clearedBalance: newCleared,
     });
+    payoutDebited = true;
 
     // 3. Create pending transaction record
     const txRecord = await db.transactions.create({
-      walletId: wallet.id,
+      walletId: lockedWallet.id,
       userId: user.id,
       type: 'debit',
       category: 'withdrawal',
@@ -186,10 +202,15 @@ export async function POST(req: NextRequest) {
       console.error(`[Payout] PalmPay initiation error for ${reference}:`, gatewayErr?.message || gatewayErr);
 
       if (gatewayErr?.isDefiniteRejection) {
-        // Safe to refund immediately — PalmPay explicitly rejected or was never reached due to missing config
-        await db.wallets.update(wallet.id, {
-          balance: balanceBefore,
-          clearedBalance: clearedBefore,
+        // Safe to refund immediately — re-read wallet and add back fees.totalDebit so concurrent deposits are never overwritten
+        const currentWallet = (await db.wallets.findByUserId(user.id)) || lockedWallet;
+        const refundedBalance = Number(((Number(currentWallet.balance) || 0) + fees.totalDebit).toFixed(2));
+        const refundedCleared = clearedBefore > 0
+          ? Number(((Number(currentWallet.clearedBalance) || 0) + fees.totalDebit).toFixed(2))
+          : Number(currentWallet.clearedBalance) || 0;
+        await db.wallets.update(lockedWallet.id, {
+          balance: refundedBalance,
+          clearedBalance: refundedCleared,
         });
         await db.payouts.update(payout.id, {
           status: 'FAILED',
@@ -198,7 +219,7 @@ export async function POST(req: NextRequest) {
         });
         await db.transactions.update(txRecord.id, {
           status: 'failed',
-          balanceAfter: balanceBefore,
+          balanceAfter: refundedBalance,
           narration: `${narration} (Failed: ${gatewayErr.message || 'Gateway rejection'})`,
         });
 
@@ -328,6 +349,9 @@ export async function POST(req: NextRequest) {
         feeInNaira: totalFee,
       },
     });
+    } finally {
+      inFlightPayoutUsers.delete(user.id);
+    }
   } catch (error: any) {
     console.error('[Payout] Unexpected error:', error);
     return NextResponse.json(

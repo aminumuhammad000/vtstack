@@ -26,18 +26,26 @@ export const Login: React.FC = () => {
 
         if (token && userData) {
             try {
-                const user = JSON.parse(decodeURIComponent(userData));
+                // Scrub token from browser URL immediately and exchange for an HttpOnly cookie session
+                window.history.replaceState({}, document.title, location.pathname);
                 setSuccess('Synchronizing admin session...');
-                setTimeout(() => {
-                    login(token, user);
-                    navigate('/dashboard');
-                }, 1000);
+                api.post('/auth/session', { token })
+                    .then((res) => {
+                        const sessionUser = res.data?.data?.user || JSON.parse(decodeURIComponent(userData));
+                        login(null, sessionUser);
+                        navigate('/dashboard');
+                    })
+                    .catch((err) => {
+                        console.error('Failed to auto-login:', err);
+                        setSuccess('');
+                        setError('Invalid or expired session token.');
+                    });
             } catch (err) {
                 console.error('Failed to auto-login:', err);
                 setError('Invalid session data provided.');
             }
         }
-    }, [location.search, login, navigate]);
+    }, [location.search, location.pathname, login, navigate]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });

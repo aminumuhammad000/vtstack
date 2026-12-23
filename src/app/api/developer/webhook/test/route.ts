@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth/middleware';
 import { dispatchWebhook } from '@/lib/webhookDispatcher';
+import { validateOutboundWebhookUrl } from '@/lib/security/urlValidation';
 
 export async function POST(req: NextRequest) {
   try {
@@ -12,6 +13,16 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const event = body.event || 'webhook.test';
     const targetUrl = body.url || user.webhookUrl;
+
+    if (targetUrl) {
+      const urlCheck = await validateOutboundWebhookUrl(String(targetUrl));
+      if (!urlCheck.valid) {
+        return NextResponse.json(
+          { success: false, message: urlCheck.reason || 'Invalid or unsafe webhook URL' },
+          { status: 400 }
+        );
+      }
+    }
 
     const payload = body.payload || {
       event,

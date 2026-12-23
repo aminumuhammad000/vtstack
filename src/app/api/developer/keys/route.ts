@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import db from '@/lib/db';
 import { getAuthenticatedUser } from '@/lib/auth/middleware';
 
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
     const authUser = await getAuthenticatedUser(req);
     if (!authUser) return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
 
-    const randomStr = Math.random().toString(36).substring(2, 12) + Date.now().toString(36);
+    const randomStr = crypto.randomBytes(16).toString('hex');
     const liveApiKey = `vtp_live_${randomStr}`;
     const testApiKey = `vtp_test_${randomStr}`;
 

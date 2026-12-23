@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/auth/middleware';
+import { requireSuperAdmin } from '@/lib/auth/middleware';
 import backupService from '@/lib/backup/backupService';
 import fs from 'fs';
 
@@ -9,8 +9,8 @@ import fs from 'fs';
  */
 export async function GET(req: NextRequest) {
   try {
-    const admin = await requireAdmin(req);
-    if (!admin) return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
+    const admin = await requireSuperAdmin(req);
+    if (!admin) return NextResponse.json({ success: false, message: 'Forbidden: Super admin privileges required' }, { status: 403 });
 
     const { searchParams } = new URL(req.url);
     const downloadFile = searchParams.get('download');
@@ -50,8 +50,8 @@ export async function GET(req: NextRequest) {
  */
 export async function POST(req: NextRequest) {
   try {
-    const admin = await requireAdmin(req);
-    if (!admin) return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
+    const admin = await requireSuperAdmin(req);
+    if (!admin) return NextResponse.json({ success: false, message: 'Forbidden: Super admin privileges required' }, { status: 403 });
 
     const metadata = await backupService.createBackup();
 

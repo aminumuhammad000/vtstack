@@ -339,12 +339,15 @@ class LocalStore {
   }
 
   private async seedDefaultData() {
-    // Default admin fallback for initial bootstrapping
+    // Only seed an in-memory admin when Supabase is NOT configured (local dev without DB)
+    if (isSupabaseConfigured()) return;
+    if (process.env.NODE_ENV === 'production') return;
+
     const adminId = '11111111-1111-1111-1111-111111111111';
     const adminUser: DbUser = {
       id: adminId,
       email: 'admin@vtstack.ng',
-      passwordHash: '$2a$10$QSv7ztwOYgMkraMRgnxxque7TfNdYkBFW/ObbbY3NThqR45L.r/hG', // password123
+      passwordHash: '$2a$10$QSv7ztwOYgMkraMRgnxxque7TfNdYkBFW/ObbbY3NThqR45L.r/hG',
       firstName: 'VTStack',
       lastName: 'Admin',
       fullName: 'VTStack Admin',
@@ -362,9 +365,6 @@ class LocalStore {
       webhookActive: true,
       settlementEnabled: true,
       isEmailVerified: true,
-      apiKey: 'vtp_live_admin_98a72b1c8f4d5e6a7b8c',
-      liveApiKey: 'vtp_live_admin_98a72b1c8f4d5e6a7b8c',
-      testApiKey: 'vtp_test_admin_12a34b5c6d7e8f9a0b1c',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -372,16 +372,13 @@ class LocalStore {
   }
 }
 
-const store = new LocalStore();
-
 const isSupabaseConfigured = () => {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
-  const key =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   return Boolean(url && !url.includes('placeholder') && key && !key.includes('placeholder'));
 };
+
+const store = new LocalStore();
 
 export const db = {
   // Users
@@ -417,8 +414,10 @@ export const db = {
     },
 
     async findByApiKey(key: string): Promise<DbUser | null> {
-      if (!key) return null;
+      if (!key || typeof key !== 'string') return null;
       const cleanKey = key.trim();
+      // Prevent PostgREST filter injection by restricting API key characters strictly
+      if (!/^[a-zA-Z0-9_-]{8,128}$/.test(cleanKey)) return null;
       if (isSupabaseConfigured()) {
         try {
           const { data, error } = await supabaseAdmin

@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { verifyToken, extractBearerToken, TokenPayload } from './jwt';
+import { verifyToken, extractBearerToken } from './jwt';
 import db, { DbUser } from '../db';
 
 export async function getAuthenticatedUser(req: NextRequest): Promise<DbUser | null> {
@@ -16,7 +16,12 @@ export async function getAuthenticatedUser(req: NextRequest): Promise<DbUser | n
 
   // 3. Fallback to cookies if Authorization header is missing
   if (!token) {
-    token = req.cookies.get('token')?.value || req.cookies.get('auth_token')?.value || null;
+    token =
+      req.cookies.get('token')?.value ||
+      req.cookies.get('auth_token')?.value ||
+      req.cookies.get('authToken')?.value ||
+      req.cookies.get('admin_token')?.value ||
+      null;
   }
 
   if (!token) return null;
@@ -43,12 +48,7 @@ export async function getAuthenticatedUser(req: NextRequest): Promise<DbUser | n
   return null;
 }
 
-export async function requireAdmin(req: NextRequest): Promise<DbUser | null> {
-  const user = await getAuthenticatedUser(req);
-  if (!user || (user.role !== 'admin' && user.role !== 'subadmin')) {
-    return null;
-  }
-
+async function checkAdminIpWhitelist(req: NextRequest): Promise<boolean> {
   try {
     const settings = await db.systemSettings.get();
     const whitelist = settings?.security?.ipWhitelist;
@@ -59,19 +59,44 @@ export async function requireAdmin(req: NextRequest): Promise<DbUser | null> {
         .filter(Boolean);
       if (allowedIps.length > 0) {
         const clientIp =
-          req.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
           req.headers.get('x-real-ip')?.trim() ||
           req.headers.get('cf-connecting-ip')?.trim() ||
+          req.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
           '';
-        const isLocal = clientIp === '127.0.0.1' || clientIp === '::1' || clientIp === '' || clientIp === 'localhost';
-        if (!isLocal && !allowedIps.includes(clientIp)) {
-          console.warn(`[Security] Blocked admin access from unauthorized IP: ${clientIp}`);
-          return null;
+        const isLocal = clientIp === '127.0.0.1' || clientIp === '::1' || clientIp === 'localhost';
+        if (!clientIp || (!isLocal && !allowedIps.includes(clientIp))) {
+          console.warn(`[Security] Blocked admin access from unauthorized IP: ${clientIp || '(missing)'}`);
+          return false;
         }
       }
     }
   } catch {
     // Pass through if error reading settings
+  }
+  return true;
+}
+
+export async function requireAdmin(req: NextRequest): Promise<DbUser | null> {
+  const user = await getAuthenticatedUser(req);
+  if (!user || (user.role !== 'admin' && user.role !== 'subadmin') || user.status !== 'active') {
+    return null;
+  }
+
+  if (!(await checkAdminIpWhitelist(req))) {
+    return null;
+  }
+
+  return user;
+}
+
+export async function requireSuperAdmin(req: NextRequest): Promise<DbUser | null> {
+  const user = await getAuthenticatedUser(req);
+  if (!user || user.role !== 'admin' || user.status !== 'active') {
+    return null;
+  }
+
+  if (!(await checkAdminIpWhitelist(req))) {
+    return null;
   }
 
   return user;

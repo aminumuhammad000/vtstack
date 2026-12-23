@@ -2,6 +2,7 @@ import db from '@/lib/db';
 import crypto from 'crypto';
 import { NextRequest } from 'next/server';
 import { sendWebhookNotConfiguredEmail, sendWebhookDeliveryFailedEmail } from '@/lib/email/resend';
+import { validateOutboundWebhookUrl } from '@/lib/security/urlValidation';
 
 /**
  * Extract client IP address from Next.js request headers
@@ -59,7 +60,7 @@ export async function dispatchWebhook(options: DispatchOptions) {
   const amount = Number(payload?.data?.amount || payload?.amount || payload?.data?.grossAmount || 0);
   const accountNumber = payload?.data?.accountNumber || payload?.accountNumber;
 
-  const secret = user?.liveApiKey || user?.apiKey || 'vt_sec_default_secret';
+  const secret = user?.liveApiKey || user?.apiKey || crypto.randomBytes(24).toString('hex');
   const payloadString = typeof payload === 'string' ? payload : JSON.stringify(payload);
   const signature = crypto
     .createHmac('sha256', secret)
@@ -135,7 +136,31 @@ export async function dispatchWebhook(options: DispatchOptions) {
     return logItem;
   }
 
-  // Case 2: Webhook URL is configured -> perform delivery
+  // Case 2: Webhook URL is configured -> validate against SSRF, then perform delivery
+  const urlCheck = await validateOutboundWebhookUrl(targetUrl);
+  if (!urlCheck.valid) {
+    const errorMsg = `Blocked unsafe webhook URL: ${urlCheck.reason || 'Disallowed target'}`;
+    console.warn(`[WebhookDispatcher] ${errorMsg} (user=${userId}, event=${event})`);
+    return db.logs.create({
+      userId,
+      type: 'webhook',
+      event,
+      source: options.source || 'vtstack',
+      url: targetUrl,
+      method: 'POST',
+      statusCode: 400,
+      status: 'failed',
+      ipAddress,
+      duration: 0,
+      attempt,
+      requestHeaders: headers,
+      payload,
+      responseHeaders: {},
+      responseBody: errorMsg,
+      errorMessage: errorMsg,
+    });
+  }
+
   const startTime = Date.now();
   let statusCode = 0;
   let status: 'success' | 'failed' = 'failed';
@@ -151,6 +176,7 @@ export async function dispatchWebhook(options: DispatchOptions) {
       method: 'POST',
       headers,
       body: payloadString,
+      redirect: 'manual',
       signal: controller.signal,
     });
     clearTimeout(timeoutId);

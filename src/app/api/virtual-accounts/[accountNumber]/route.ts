@@ -10,7 +10,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ acco
     const { accountNumber } = await params;
     const account = await db.virtualAccounts.findByAccountNumber(accountNumber);
 
-    if (!account) {
+    if (!account || (account.userId !== user.id && user.role !== 'admin' && user.role !== 'subadmin')) {
       return NextResponse.json({ success: false, message: 'Virtual account not found' }, { status: 404 });
     }
 

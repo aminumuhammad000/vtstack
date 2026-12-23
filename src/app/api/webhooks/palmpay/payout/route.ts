@@ -3,6 +3,8 @@ import db from '@/lib/db';
 import palmpayService from '@/lib/palmpay/service';
 import { dispatchWebhook } from '@/lib/webhookDispatcher';
 
+const inFlightPayoutWebhooks = new Set<string>();
+
 export async function GET() {
   return NextResponse.json({
     success: true,
@@ -25,7 +27,7 @@ export async function POST(req: NextRequest) {
       body = {};
     }
 
-    console.log('[PalmPay Payout Webhook] Received:', JSON.stringify(body, null, 2));
+    console.log('[PalmPay Payout Webhook] Received notification');
 
     const rawSignature =
       req.headers.get('signature') ||
@@ -41,8 +43,9 @@ export async function POST(req: NextRequest) {
     const orderId = payloadData.orderId || body.orderId;
     const orderStatus = Number(payloadData.orderStatus ?? body.orderStatus);
     const errorMsg = payloadData.errorMsg || body.errorMsg || payloadData.message || 'Transfer failed';
+    const skipVerify = process.env.NODE_ENV !== 'production' && process.env.PALMPAY_SKIP_SIG_VERIFY === 'true';
 
-    if (!isValidSignature && process.env.PALMPAY_SKIP_SIG_VERIFY !== 'true') {
+    if (!isValidSignature && !skipVerify) {
       console.warn('[PalmPay Payout Webhook] Invalid signature');
       await db.webhooks.create({
         source: 'palmpay',
@@ -62,6 +65,11 @@ export async function POST(req: NextRequest) {
       (orderNo ? await db.payouts.findByReference(orderNo) : null);
 
     if (payout) {
+      if (inFlightPayoutWebhooks.has(payout.id)) {
+        return new NextResponse('success', { status: 200, headers: { 'Content-Type': 'text/plain' } });
+      }
+      inFlightPayoutWebhooks.add(payout.id);
+      try {
       // PalmPay payout statuses: 1 = processing, 2 = success, 3 = failed, 4 = refunded/reversed, -1 = failed
       if (orderStatus === 2) {
         if (payout.status !== 'SUCCESS') {
@@ -206,6 +214,9 @@ export async function POST(req: NextRequest) {
             console.error('[PalmPay Payout Webhook] Dispatch error:', whErr);
           }
         }
+      }
+      } finally {
+        inFlightPayoutWebhooks.delete(payout.id);
       }
     } else {
       console.warn(`[PalmPay Payout Webhook] Payout not found for orderId=${orderId}, orderNo=${orderNo}`);

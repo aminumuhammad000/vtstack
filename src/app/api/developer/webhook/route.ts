@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { getAuthenticatedUser } from '@/lib/auth/middleware';
+import { validateOutboundWebhookUrl } from '@/lib/security/urlValidation';
 
 export async function GET(req: NextRequest) {
   const user = await getAuthenticatedUser(req);
@@ -16,8 +17,18 @@ async function handleSaveWebhook(req: NextRequest) {
   if (!user) return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
   
   const body = await req.json().catch(() => ({}));
-  const webhookUrl = body.webhookUrl !== undefined ? body.webhookUrl : user.webhookUrl;
-  const webhookActive = body.webhookActive !== undefined ? body.webhookActive : (user.webhookActive ?? true);
+  const webhookUrl = body.webhookUrl !== undefined ? String(body.webhookUrl).trim() : user.webhookUrl;
+  const webhookActive = body.webhookActive !== undefined ? Boolean(body.webhookActive) : (user.webhookActive ?? true);
+
+  if (webhookUrl) {
+    const urlCheck = await validateOutboundWebhookUrl(webhookUrl);
+    if (!urlCheck.valid) {
+      return NextResponse.json(
+        { success: false, message: urlCheck.reason || 'Invalid or unsafe webhook URL' },
+        { status: 400 }
+      );
+    }
+  }
 
   await db.users.update(user.id, { webhookUrl, webhookActive });
 

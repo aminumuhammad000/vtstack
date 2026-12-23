@@ -15,6 +15,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'PIN must be a 4-digit number' }, { status: 400 });
     }
 
+    if (user.transactionPinHash) {
+      return NextResponse.json(
+        { success: false, message: 'Transaction PIN is already set. Use change-pin or reset-pin instead.' },
+        { status: 400 }
+      );
+    }
+
     const transactionPinHash = await hashPassword(pin);
     const updated = await db.users.update(user.id, { transactionPinHash, transactionPinSet: true });
     if (!updated) {

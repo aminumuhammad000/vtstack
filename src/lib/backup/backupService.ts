@@ -1,12 +1,12 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { supabaseAdmin } from '../supabase/server';
 import db from '../db';
 
-const execPromise = promisify(exec);
+const execFilePromise = promisify(execFile);
 
 export interface BackupTableSummary {
   tableName: string;
@@ -227,11 +227,9 @@ export class BackupService {
       'utf8'
     );
 
-    // 4. Compress to .tar.gz using native Linux tar (with zlib gzip)
+    // 4. Compress to .tar.gz using native Linux tar (execFile avoids shell invocation)
     try {
-      await execPromise(
-        `tar -czf "${archivePath}" -C "${this.backupDir}" "temp-${backupId}"`
-      );
+      await execFilePromise('tar', ['-czf', archivePath, '-C', this.backupDir, `temp-${backupId}`]);
     } catch (tarErr: any) {
       console.error('[BackupService] tar -czf command failed:', tarErr);
       throw new Error(`Failed to compress backup archive: ${tarErr.message}`);

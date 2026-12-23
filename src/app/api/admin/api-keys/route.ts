@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import db from '@/lib/db';
 import { requireAdmin } from '@/lib/auth/middleware';
 
@@ -37,8 +38,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'User ID is required' }, { status: 400 });
     }
 
-    const liveKey = `vtp_live_${Math.random().toString(36).substring(2, 10)}${Date.now().toString(36)}`;
-    const testKey = `vtp_test_${Math.random().toString(36).substring(2, 10)}${Date.now().toString(36)}`;
+    const randomSuffix = crypto.randomBytes(16).toString('hex');
+    const liveKey = `vtp_live_${randomSuffix}`;
+    const testKey = `vtp_test_${randomSuffix}`;
 
     await db.users.update(userId, { liveApiKey: liveKey, testApiKey: testKey, apiKey: liveKey });
 

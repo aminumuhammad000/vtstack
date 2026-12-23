@@ -48,60 +48,44 @@ interface AuthContextType {
     token: string | null;
     isAuthenticated: boolean;
     isLoading: boolean;
-    login: (token: string, user: User) => void;
+    login: (_token: string | null, user: User) => void;
     logout: () => void;
     updateUser: (user: User) => void;
-    refreshUser: (explicitToken?: string) => Promise<void>;
+    refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [user, setUser] = useState<User | null>(null);
-    const [token, setToken] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         if (typeof window !== 'undefined') {
-            let storedToken = localStorage.getItem('token');
-            let storedUser = localStorage.getItem('user');
+            // Purge any legacy JS-stored JWT tokens
+            localStorage.removeItem('token');
 
-            // Fallback to cookie if localStorage is empty
-            if (!storedToken) {
-                const match = document.cookie.match(/(?:^|;\s*)(?:token|auth_token)=([^;]+)/);
-                if (match) {
-                    storedToken = decodeURIComponent(match[1]);
-                    try {
-                        localStorage.setItem('token', storedToken);
-                    } catch {}
+            const cachedUser = localStorage.getItem('user');
+            if (cachedUser) {
+                try {
+                    setUser(JSON.parse(cachedUser));
+                } catch {
+                    localStorage.removeItem('user');
                 }
             }
 
-            if (storedToken) {
-                setToken(storedToken);
-                if (storedUser) {
-                    try {
-                        setUser(JSON.parse(storedUser));
-                    } catch (e) {
-                        localStorage.removeItem('user');
-                    }
-                }
-                // Refresh profile in background without logging out
-                refreshUser(storedToken);
-            }
+            void refreshUser().finally(() => setIsLoading(false));
+        } else {
             setIsLoading(false);
         }
     }, []);
 
-    const login = (newToken: string, newUser: User) => {
+    const login = (_newToken: string | null, newUser: User) => {
+        // JWT is stored exclusively in HttpOnly cookies set by the server
         if (typeof window !== 'undefined') {
-            localStorage.setItem('token', newToken);
+            localStorage.removeItem('token');
             localStorage.setItem('user', JSON.stringify(newUser));
-            const maxAge = 30 * 24 * 60 * 60; // 30 days
-            document.cookie = `token=${encodeURIComponent(newToken)}; path=/; max-age=${maxAge}; SameSite=Lax`;
-            document.cookie = `auth_token=${encodeURIComponent(newToken)}; path=/; max-age=${maxAge}; SameSite=Lax`;
         }
-        setToken(newToken);
         setUser(newUser);
     };
 
@@ -109,10 +93,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (typeof window !== 'undefined') {
             localStorage.removeItem('token');
             localStorage.removeItem('user');
-            document.cookie = 'token=; path=/; max-age=0';
-            document.cookie = 'auth_token=; path=/; max-age=0';
+            void axios.post('/api/auth/logout', {}, { withCredentials: true }).catch(() => {});
         }
-        setToken(null);
         setUser(null);
     };
 
@@ -123,18 +105,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(updatedUser);
     };
 
-    const refreshUser = async (explicitToken?: string) => {
+    const refreshUser = async () => {
         try {
-            const authToken = explicitToken || token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
-            if (!authToken) return;
-
             const response = await axios.get('/api/auth/profile', {
-                headers: { Authorization: `Bearer ${authToken}` }
+                withCredentials: true,
             });
             if (response.data && response.data.success && response.data.data) {
                 updateUser(response.data.data);
             }
         } catch (error) {
+            if (axios.isAxiosError(error) && (error.response?.status === 401 || error.response?.status === 403)) {
+                if (typeof window !== 'undefined') {
+                    localStorage.removeItem('user');
+                }
+                setUser(null);
+                return;
+            }
             console.warn('Failed to refresh user profile in background:', error);
         }
     };
@@ -143,8 +129,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         <AuthContext.Provider
             value={{
                 user,
-                token,
-                isAuthenticated: !!token,
+                token: null,
+                isAuthenticated: !!user,
                 isLoading,
                 login,
                 logout,

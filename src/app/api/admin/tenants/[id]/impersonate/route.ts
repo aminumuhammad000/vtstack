@@ -12,6 +12,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const user = await db.users.findById(id);
     if (!user) return NextResponse.json({ success: false, message: 'Tenant not found' }, { status: 404 });
 
+    if (user.role === 'admin' || user.role === 'subadmin') {
+      return NextResponse.json(
+        { success: false, message: 'Admin accounts cannot be impersonated' },
+        { status: 403 }
+      );
+    }
+
     const token = signToken({
       userId: user.id,
       email: user.email,

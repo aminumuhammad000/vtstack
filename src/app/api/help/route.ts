@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { getAuthenticatedUser } from '@/lib/auth/middleware';
+import { sendAdminHelpNotificationEmail } from '@/lib/email/resend';
 
 export async function GET(req: NextRequest) {
   const user = await getAuthenticatedUser(req);
@@ -44,13 +45,49 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const user = await getAuthenticatedUser(req);
   if (!user) return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
-  const body = await req.json();
+
+  const body = await req.json().catch(() => null);
+  const subject = typeof body?.subject === 'string' ? body.subject.trim() : '';
+  const message = typeof body?.message === 'string' ? body.message.trim() : '';
+
+  if (!subject || !message) {
+    return NextResponse.json(
+      { success: false, message: 'Subject and message are required' },
+      { status: 400 }
+    );
+  }
+
   const msg = await db.help.create({
     userId: user.id,
     email: user.email,
-    subject: body.subject,
-    message: body.message,
+    subject,
+    message,
     status: 'pending',
   });
+
+  // Notify all active admins and subadmins via their registered email addresses
+  try {
+    const admins = await db.users.findAdmins();
+    const adminEmails = (admins || [])
+      .filter(a => a.status === 'active' && typeof a.email === 'string' && a.email.trim())
+      .map(a => a.email.trim());
+
+    if (adminEmails.length > 0) {
+      const displayName = user.fullName || `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.businessName || 'User';
+      const emailResult = await sendAdminHelpNotificationEmail(adminEmails, {
+        userName: displayName,
+        userEmail: user.email,
+        subject,
+        message,
+        ticketId: msg?.id || msg?._id,
+      });
+      if (!emailResult?.success) {
+        console.error('[Help:POST] Failed to notify admins by email:', emailResult?.error);
+      }
+    }
+  } catch (err) {
+    console.error('[Help:POST] Exception while notifying admins by email:', err);
+  }
+
   return NextResponse.json({ success: true, message: 'Support ticket submitted', data: msg });
 }

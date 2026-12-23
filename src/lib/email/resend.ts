@@ -720,3 +720,66 @@ export async function sendWalletAdjustmentOtpEmail(
     text: `A manual wallet adjustment (credit/debit) is being initiated on ${companyName}.${textSummary}\nYour authorization OTP is: ${otp}\n\nThis code expires in 5 minutes and can only be used once. If you did not initiate this action, please secure your admin account immediately.`,
   });
 }
+
+export async function sendAdminHelpNotificationEmail(
+  recipients: string[],
+  params: {
+    userName?: string;
+    userEmail: string;
+    subject: string;
+    message: string;
+    ticketId?: string;
+  }
+) {
+  const uniqueRecipients = Array.from(
+    new Set(
+      (recipients || [])
+        .map(r => (typeof r === 'string' ? r.trim().toLowerCase() : ''))
+        .filter(r => r.includes('@'))
+    )
+  );
+  if (uniqueRecipients.length === 0) {
+    return { success: false, error: 'No admin recipients found' };
+  }
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://vtstack.ng';
+  const adminHelpUrl = `${appUrl}/admin/help`;
+  const safeName = escapeHtml(params.userName || 'User');
+  const safeEmail = escapeHtml(params.userEmail);
+  const safeSubject = escapeHtml(params.subject);
+  const safeMessage = escapeHtml(params.message);
+  const safeTicketId = params.ticketId ? escapeHtml(params.ticketId) : '';
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px 24px; border: 1px solid #e2e8f0; border-top: 4px solid #4f46e5; border-radius: 12px; background: #ffffff;">
+      <div style="margin-bottom: 20px; text-align: center;">
+        <h1 style="color: #4f46e5; margin: 0; font-size: 22px; font-weight: 800;">VTStack Admin Alert</h1>
+        <p style="color: #64748b; margin: 6px 0 0 0; font-size: 14px;">New Support / Complaint Message Received</p>
+      </div>
+      <div style="background: #f8fafc; border-radius: 8px; padding: 20px; margin-bottom: 20px; border: 1px solid #e2e8f0;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 16px;">
+          ${safeTicketId ? `<tr><td style="padding: 5px 0; color: #64748b;">Ticket ID:</td><td style="padding: 5px 0; color: #1e293b; font-weight: 600; text-align: right; font-family: monospace;">${safeTicketId}</td></tr>` : ''}
+          <tr><td style="padding: 5px 0; color: #64748b;">From:</td><td style="padding: 5px 0; color: #1e293b; font-weight: 600; text-align: right;">${safeName}</td></tr>
+          <tr><td style="padding: 5px 0; color: #64748b;">User Email:</td><td style="padding: 5px 0; color: #1e293b; font-weight: 600; text-align: right;">${safeEmail}</td></tr>
+          <tr><td style="padding: 5px 0; color: #64748b;">Subject:</td><td style="padding: 5px 0; color: #1e293b; font-weight: 700; text-align: right;">${safeSubject}</td></tr>
+        </table>
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px; color: #334155; font-size: 14px; line-height: 1.6; white-space: pre-line;">${safeMessage}</div>
+      </div>
+      <div style="text-align: center; margin: 24px 0;">
+        <a href="${adminHelpUrl}" style="display: inline-block; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 12px 28px; border-radius: 8px;">
+          View &amp; Reply in Admin Portal
+        </a>
+      </div>
+      <div style="text-align: center; color: #94a3b8; font-size: 12px; border-top: 1px solid #f1f5f9; padding-top: 16px;">
+        &copy; ${new Date().getFullYear()} VTStack Systems. All rights reserved.
+      </div>
+    </div>
+  `;
+
+  return sendEmail({
+    to: uniqueRecipients,
+    subject: `[New Support Ticket] ${params.subject}`,
+    html,
+    text: `New support / complaint message on VTStack.\n${params.ticketId ? `Ticket ID: ${params.ticketId}\n` : ''}From: ${params.userName || 'User'} (${params.userEmail})\nSubject: ${params.subject}\n\n${params.message}\n\nView and reply: ${adminHelpUrl}`,
+  });
+}

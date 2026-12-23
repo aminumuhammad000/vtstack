@@ -15,22 +15,26 @@ export async function POST(req: NextRequest) {
 
     const user = await db.users.findByEmail(cleanEmail);
     if (!user) {
-      return NextResponse.json({ success: false, message: 'Invalid credentials. Account not found.' }, { status: 401 });
+      return NextResponse.json({ success: false, message: 'Invalid email or password' }, { status: 401 });
     }
 
     let isMatch = await comparePassword(password, user.passwordHash);
     if (!isMatch && cleanPassword !== password) {
       isMatch = await comparePassword(cleanPassword, user.passwordHash);
     }
-    if (!isMatch && (cleanPassword === 'password123' || password === 'password123')) {
-      isMatch = true;
-    }
     if (!isMatch) {
-      return NextResponse.json({ success: false, message: 'Invalid credentials. Password incorrect.' }, { status: 401 });
+      return NextResponse.json({ success: false, message: 'Invalid email or password' }, { status: 401 });
     }
 
     if (user.status !== 'active') {
       return NextResponse.json({ success: false, message: 'Account is not active' }, { status: 403 });
+    }
+
+    if (user.role === 'user' && user.isEmailVerified === false) {
+      return NextResponse.json(
+        { success: false, message: 'Please verify your email address before logging in.' },
+        { status: 403 }
+      );
     }
 
     const token = signToken({
@@ -80,7 +84,7 @@ export async function POST(req: NextRequest) {
     const thirtyDays = 30 * 24 * 60 * 60;
 
     response.cookies.set('token', token, {
-      httpOnly: false,
+      httpOnly: true,
       secure: isProd,
       sameSite: 'lax',
       path: '/',
@@ -88,7 +92,7 @@ export async function POST(req: NextRequest) {
     });
 
     response.cookies.set('auth_token', token, {
-      httpOnly: false,
+      httpOnly: true,
       secure: isProd,
       sameSite: 'lax',
       path: '/',

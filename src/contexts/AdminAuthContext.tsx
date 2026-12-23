@@ -19,7 +19,7 @@ interface AdminAuthContextType {
     user: AdminUser | null;
     token: string | null;
     isAuthenticated: boolean;
-    login: (token: string, user: AdminUser) => void;
+    login: (_token: string | null, user: AdminUser) => void;
     logout: () => void;
     refreshUser: () => Promise<void>;
     loading: boolean;
@@ -29,49 +29,34 @@ const AdminAuthContext = createContext<AdminAuthContextType | undefined>(undefin
 
 export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [user, setUser] = useState<AdminUser | null>(null);
-    const [token, setToken] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         if (typeof window !== 'undefined') {
-            let storedToken = localStorage.getItem('authToken') || localStorage.getItem('admin_token');
-            let storedUser = localStorage.getItem('authUser') || localStorage.getItem('admin_user');
+            // Purge any legacy JS-stored admin JWT tokens
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('admin_token');
 
-            // Fallback to cookie
-            if (!storedToken) {
-                const match = document.cookie.match(/(?:^|;\s*)(?:authToken|admin_token)=([^;]+)/);
-                if (match) {
-                    storedToken = decodeURIComponent(match[1]);
-                    try {
-                        localStorage.setItem('authToken', storedToken);
-                    } catch {}
-                }
-            }
-
-            if (storedToken && storedUser && storedUser !== 'undefined') {
+            const storedUser = localStorage.getItem('authUser') || localStorage.getItem('admin_user');
+            if (storedUser && storedUser !== 'undefined') {
                 try {
-                    setToken(storedToken);
                     setUser(JSON.parse(storedUser));
-                } catch (error) {
-                    console.error('Failed to parse stored admin user:', error);
-                    localStorage.removeItem('authToken');
+                } catch {
                     localStorage.removeItem('authUser');
+                    localStorage.removeItem('admin_user');
                 }
-            } else if (storedToken) {
-                setToken(storedToken);
-                void refreshUser(storedToken);
             }
+
+            void refreshUser().finally(() => setLoading(false));
+        } else {
             setLoading(false);
         }
     }, []);
 
-    const refreshUser = async (tokenOverride?: string) => {
+    const refreshUser = async () => {
         try {
-            const currentToken = tokenOverride || token || (typeof window !== 'undefined' ? (localStorage.getItem('authToken') || localStorage.getItem('admin_token')) : null);
-            if (!currentToken) return;
-
             const response = await axios.get('/api/admin/profile', {
-                headers: { Authorization: `Bearer ${currentToken}` }
+                withCredentials: true,
             });
             if (response.data && response.data.success && response.data.data) {
                 const newUser = response.data.data;
@@ -82,10 +67,15 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             }
         } catch (error) {
             if (axios.isAxiosError(error) && (error.response?.status === 401 || error.response?.status === 403)) {
-                logout();
-                if (typeof window !== 'undefined' && window.location.pathname !== '/admin/login') {
-                    window.alert('Your admin session has expired. Please log in again.');
-                    window.location.replace('/admin/login');
+                setUser(null);
+                if (typeof window !== 'undefined') {
+                    localStorage.removeItem('authUser');
+                    localStorage.removeItem('admin_user');
+                    const isAdminPage = window.location.pathname.startsWith('/admin') &&
+                        window.location.pathname !== '/admin/login';
+                    if (isAdminPage) {
+                        window.location.replace('/admin/login');
+                    }
                 }
                 return;
             }
@@ -93,34 +83,29 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }
     };
 
-    const login = (newToken: string, newUser: AdminUser) => {
-        setToken(newToken);
+    const login = (_newToken: string | null, newUser: AdminUser) => {
+        // Admin JWT is stored exclusively in HttpOnly cookies set by the server
         setUser(newUser);
         if (typeof window !== 'undefined') {
-            localStorage.setItem('authToken', newToken);
-            localStorage.setItem('admin_token', newToken);
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('admin_token');
             localStorage.setItem('authUser', JSON.stringify(newUser));
-            const maxAge = 30 * 24 * 60 * 60; // 30 days
-            document.cookie = `authToken=${encodeURIComponent(newToken)}; path=/; max-age=${maxAge}; SameSite=Lax`;
-            document.cookie = `admin_token=${encodeURIComponent(newToken)}; path=/; max-age=${maxAge}; SameSite=Lax`;
         }
     };
 
     const logout = () => {
-        setToken(null);
         setUser(null);
         if (typeof window !== 'undefined') {
             localStorage.removeItem('authToken');
             localStorage.removeItem('admin_token');
             localStorage.removeItem('authUser');
             localStorage.removeItem('admin_user');
-            document.cookie = 'authToken=; path=/; max-age=0';
-            document.cookie = 'admin_token=; path=/; max-age=0';
+            void axios.post('/api/admin/logout', {}, { withCredentials: true }).catch(() => {});
         }
     };
 
     return (
-        <AdminAuthContext.Provider value={{ user, token, isAuthenticated: !!token, login, logout, refreshUser, loading }}>
+        <AdminAuthContext.Provider value={{ user, token: null, isAuthenticated: !!user, login, logout, refreshUser, loading }}>
             {children}
         </AdminAuthContext.Provider>
     );

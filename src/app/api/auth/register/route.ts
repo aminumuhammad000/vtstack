@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import db from '@/lib/db';
-import { hashPassword, signToken } from '@/lib/auth/jwt';
+import { hashPassword } from '@/lib/auth/jwt';
 import { sendOtpEmail, sendWelcomeEmail } from '@/lib/email/resend';
 
 export async function POST(req: NextRequest) {
@@ -22,13 +23,17 @@ export async function POST(req: NextRequest) {
     const cleanEmail = email.toLowerCase().trim();
     const cleanPassword = typeof password === 'string' ? password.trim() : password;
 
+    if (typeof cleanPassword !== 'string' || cleanPassword.length < 8) {
+      return NextResponse.json({ success: false, message: 'Password must be at least 8 characters long' }, { status: 400 });
+    }
+
     const existing = await db.users.findByEmail(cleanEmail);
     if (existing) {
       return NextResponse.json({ success: false, message: 'User with this email already exists' }, { status: 409 });
     }
 
     const passwordHash = await hashPassword(cleanPassword);
-    const verificationToken = Math.floor(100000 + Math.random() * 900000).toString();
+    const verificationToken = crypto.randomInt(100000, 1000000).toString();
 
     const user = await db.users.create({
       email: cleanEmail,
@@ -38,12 +43,12 @@ export async function POST(req: NextRequest) {
       fullName: fullName || `${fName} ${lName}`.trim(),
       phone: phone.trim(),
       businessName: businessName?.trim(),
-      kycLevel: 1, // Activated
+      kycLevel: 0,
       status: 'active',
       verificationToken,
       resetPasswordOtp: verificationToken,
       resetPasswordOtpExpires: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
-      isEmailVerified: true,
+      isEmailVerified: false,
     });
 
     // Send verification OTP email & Welcome email via Resend
@@ -61,7 +66,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Create wallet
-    const wallet = await db.wallets.create({
+    await db.wallets.create({
       userId: user.id,
       balance: 0,
       clearedBalance: 0,
@@ -69,16 +74,11 @@ export async function POST(req: NextRequest) {
       currency: 'NGN',
     });
 
-    const token = signToken({
-      userId: user.id,
-      email: user.email,
-      role: user.role,
-    });
-
     return NextResponse.json({
       success: true,
-      message: 'User registered successfully',
+      message: 'User registered successfully. Please check your email for the verification OTP.',
       data: {
+        requiresVerification: true,
         user: {
           id: user.id,
           _id: user.id,
@@ -91,8 +91,8 @@ export async function POST(req: NextRequest) {
           kyc_status: user.kyc_status,
           status: user.status,
           role: user.role,
+          isEmailVerified: user.isEmailVerified,
         },
-        token,
       },
     }, { status: 201 });
   } catch (error: any) {
