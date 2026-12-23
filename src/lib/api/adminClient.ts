@@ -12,16 +12,36 @@ let isRedirectingAfterSessionExpiry = false;
 
 api.interceptors.response.use(
     (response) => response,
-    (error) => {
-        if (typeof window !== 'undefined' && (error.response?.status === 401 || error.response?.status === 403)) {
+    async (error) => {
+        if (typeof window !== 'undefined' && error.response?.status === 401) {
             const requestUrl = error.config?.url || '';
-            const isLoginRequest = requestUrl.includes('/admin/login') ||
+            const isAuthEndpoint =
+                requestUrl.includes('/admin/login') ||
                 requestUrl.includes('/admin/profile') ||
-                requestUrl.includes('/admin/logout');
-            const isAdminPage = window.location.pathname.startsWith('/admin') &&
+                requestUrl.includes('/admin/logout') ||
+                requestUrl.includes('/admin/refresh');
+            const isAdminPage =
+                window.location.pathname.startsWith('/admin') &&
                 window.location.pathname !== '/admin/login';
 
-            if (!isLoginRequest && isAdminPage && error.response?.status === 401 && !isRedirectingAfterSessionExpiry) {
+            // Never treat business-logic errors (e.g. invalid wallet adjustment OTP) as session expiry
+            const msg = String(error.response?.data?.message || '').toLowerCase();
+            const isBusinessError = msg.includes('otp') || msg.includes('password') || msg.includes('pin');
+
+            if (!isAuthEndpoint && !isBusinessError && isAdminPage && !isRedirectingAfterSessionExpiry) {
+                // Confirm session is genuinely invalid via /api/admin/profile before forcing logout
+                // (prevents transient backend/Supabase timeouts from kicking an active admin out)
+                try {
+                    const check = await axios.get('/api/admin/profile', { withCredentials: true });
+                    if (check.data?.success) {
+                        return Promise.reject(error);
+                    }
+                } catch (checkErr: any) {
+                    if (checkErr?.response?.status !== 401) {
+                        return Promise.reject(error);
+                    }
+                }
+
                 isRedirectingAfterSessionExpiry = true;
                 localStorage.removeItem('authToken');
                 localStorage.removeItem('admin_token');

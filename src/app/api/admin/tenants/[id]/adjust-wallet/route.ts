@@ -56,7 +56,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (!otpCheck.ok) {
       return NextResponse.json(
         { success: false, message: otpCheck.message || 'Invalid security OTP' },
-        { status: otpCheck.status || 401 }
+        { status: otpCheck.status || 400 }
       );
     }
 

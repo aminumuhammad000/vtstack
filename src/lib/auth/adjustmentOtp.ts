@@ -65,7 +65,7 @@ export async function verifyAndConsumeAdjustmentOtp(
   if (!storedOtp || !/^\d{6}$/.test(storedOtp) || !expiresAt || Number.isNaN(expiresAt)) {
     return {
       ok: false,
-      status: 401,
+      status: 400,
       message: 'No active security OTP found. Please request a new code.',
     };
   }
@@ -74,7 +74,7 @@ export async function verifyAndConsumeAdjustmentOtp(
     await clearAdjustmentOtp(admin.id);
     return {
       ok: false,
-      status: 401,
+      status: 400,
       message: 'Security OTP has expired. Please request a new code.',
     };
   }
@@ -90,14 +90,14 @@ export async function verifyAndConsumeAdjustmentOtp(
       await clearAdjustmentOtp(admin.id);
       return {
         ok: false,
-        status: 401,
+        status: 400,
         message: 'Too many invalid OTP attempts. Please request a new code.',
       };
     }
     failedAttempts.set(admin.id, attempts);
     return {
       ok: false,
-      status: 401,
+      status: 400,
       message: 'Invalid security OTP',
     };
   }

@@ -36,7 +36,11 @@ export async function getAuthenticatedUser(req: NextRequest): Promise<DbUser | n
   const payload = verifyToken(token);
   if (!payload || !payload.userId) return null;
 
-  const user = await db.users.findById(payload.userId);
+  let user = await db.users.findById(payload.userId);
+  if (user) return user;
+
+  // Retry once on transient database lookup timeout/hiccup
+  user = await db.users.findById(payload.userId);
   if (user) return user;
 
   // Fallback: search by email from token payload

@@ -332,10 +332,20 @@ export const Help: React.FC = () => {
                                 <Phone size={24} />
                             </div>
                             <h3 className="text-xl font-bold mb-2">WhatsApp / Call</h3>
-                            <p className="text-green-100 text-sm mb-6 font-medium">08024230597</p>
-                            <a href="https://wa.me/2348024230597" target="_blank" rel="noopener noreferrer" className="w-full py-3.5 bg-white text-green-700 font-bold rounded-xl hover:bg-green-50 transition-all shadow-lg transform active:scale-95 text-sm flex items-center justify-center gap-2">
-                                Message on WhatsApp
-                            </a>
+                            <p className="text-green-100 text-sm mb-1 font-semibold">
+                                <a href="tel:+2349100336631" className="hover:underline">+2349100336631</a>
+                            </p>
+                            <p className="text-green-100 text-xs mb-5 font-medium">
+                                Alt: <a href="tel:+2348024230597" className="hover:underline">08024230597</a>
+                            </p>
+                            <div className="flex flex-col gap-2">
+                                <a href="https://wa.me/2349100336631" target="_blank" rel="noopener noreferrer" className="w-full py-3 bg-white text-green-700 font-bold rounded-xl hover:bg-green-50 transition-all shadow-lg transform active:scale-95 text-sm flex items-center justify-center gap-2">
+                                    Message on WhatsApp
+                                </a>
+                                <a href="tel:+2349100336631" className="w-full py-2.5 bg-white/15 border border-white/25 text-white font-bold rounded-xl hover:bg-white/25 transition-all text-sm flex items-center justify-center gap-2">
+                                    Call +2349100336631
+                                </a>
+                            </div>
                         </div>
                     </div>
 

@@ -25,7 +25,7 @@ export const supabaseAdmin = createClient(
     global: {
       fetch: (url, options = {}) => {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 6000);
+        const timeoutId = setTimeout(() => controller.abort(), 10000);
         return fetch(url, {
           ...options,
           signal: controller.signal,

@@ -89,22 +89,27 @@ export default function NotFound() {
               </a>
 
               {/* WhatsApp / Phone */}
-              <a
-                href="https://wa.me/2348024230597"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-3 p-3.5 rounded-xl border border-slate-100 bg-slate-50/70 hover:bg-green-50 hover:border-green-200 transition-all group"
-              >
-                <div className="w-10 h-10 rounded-lg bg-green-100 text-green-700 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <Phone size={18} />
+              <div className="flex flex-col gap-1.5 p-3.5 rounded-xl border border-slate-100 bg-slate-50/70">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-green-100 text-green-700 flex items-center justify-center shrink-0">
+                    <Phone size={18} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-slate-500 font-medium">WhatsApp / Call</p>
+                    <a
+                      href="tel:+2349100336631"
+                      className="text-xs sm:text-sm font-bold text-slate-900 hover:text-green-700 truncate block"
+                    >
+                      +2349100336631
+                    </a>
+                    <div className="flex items-center gap-2 mt-0.5 text-[11px] font-semibold">
+                      <a href="https://wa.me/2349100336631" target="_blank" rel="noopener noreferrer" className="text-green-600 hover:underline">WhatsApp</a>
+                      <span className="text-slate-300">|</span>
+                      <a href="https://wa.me/2348024230597" target="_blank" rel="noopener noreferrer" className="text-slate-600 hover:text-green-700 hover:underline">08024230597</a>
+                    </div>
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs text-slate-500 font-medium">WhatsApp / Call</p>
-                  <p className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-green-700 truncate">
-                    08024230597
-                  </p>
-                </div>
-              </a>
+              </div>
             </div>
 
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
