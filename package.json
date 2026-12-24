@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "NODE_ENV=production next build",
+    "build": "node -e \"require('fs').rmSync('.next/server/route-cache',{recursive:true,force:true})\" && NODE_ENV=production next build && node -e \"require('fs').rmSync('.next/server/route-cache',{recursive:true,force:true})\"",
     "start": "next start",
     "lint": "next lint",
     "create:admin": "node scripts/create-admin.mjs",

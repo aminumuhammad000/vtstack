@@ -179,21 +179,21 @@ export const Verification: React.FC = () => {
     };
 
     // Safety check - if user is not loaded
-    if (!user) return <div className="flex items-center justify-center p-20"><Loader2 className="animate-spin" /></div>;
+    if (!user) return <div className="flex items-center justify-center p-16"><Loader2 className="animate-spin text-gray-400" size={24} /></div>;
 
     // 1. Account Suspended
     if (user.status === 'suspended') {
         return (
-            <div className="max-w-3xl mx-auto p-4 md:p-6 animate-fade-in">
-                <div className="bg-red-50 border border-red-200 rounded-3xl p-10 text-center">
-                    <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                        <AlertCircle size={40} className="text-red-600" />
+            <div className="max-w-3xl mx-auto p-1 sm:p-2 md:p-4 animate-fade-in">
+                <div className="bg-white border border-red-200 rounded-xl px-5 py-6 sm:px-6 sm:py-8 text-center shadow-sm">
+                    <div className="w-12 h-12 bg-red-50 border border-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <AlertCircle size={24} className="text-red-500" />
                     </div>
-                    <h2 className="text-2xl font-black text-red-900 mb-3">Account Suspended</h2>
-                    <p className="text-red-700 max-w-md mx-auto leading-relaxed mb-8">
+                    <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-1.5">Account Suspended</h2>
+                    <p className="text-sm text-gray-500 max-w-md mx-auto leading-relaxed mb-5">
                         Your account has been suspended by the administration. Please contact support.
                     </p>
-                    <Link to="/dashboard/help" className="inline-block px-8 py-3 bg-red-600 text-white rounded-xl font-bold">Contact Support</Link>
+                    <Link to="/dashboard/help" className="inline-flex items-center px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold transition-colors">Contact Support</Link>
                 </div>
             </div>
         );
@@ -202,30 +202,40 @@ export const Verification: React.FC = () => {
     // 2. Personal KYC In Review — either already submitted (has bvn) or just submitted this session
     if ((user.kyc_status === 'pending' && user.kycLevel < 2 && user.bvn) || kycSubmitted) {
         return (
-            <div className="max-w-3xl mx-auto p-4 md:p-6 animate-fade-in">
-                <div className="bg-white border border-amber-100 rounded-3xl p-12 text-center shadow-xl shadow-amber-50 relative overflow-hidden">
-                    <div className="w-20 h-20 bg-amber-50 rounded-full flex items-center justify-center mx-auto mb-6">
-                        <Clock size={40} className="text-amber-500" />
-                    </div>
-                    <h2 className="text-2xl font-black text-gray-900 mb-2">Verification In Review</h2>
-                    <p className="text-gray-500 mb-8 max-w-md mx-auto">
-                        Our compliance team is reviewing your personal documents. This usually takes 24 hours.
-                    </p>
-                    <div className="bg-gray-50 rounded-xl p-6 text-left max-w-lg mx-auto border border-gray-200">
-                        <div className="flex justify-between items-center mb-4">
-                            <h3 className="text-xs font-bold text-gray-500 uppercase">Documents Provided</h3>
-                            <span className="text-[10px] font-bold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">PENDING APPROVAL</span>
+            <div className="max-w-3xl mx-auto p-1 sm:p-2 md:p-4 animate-fade-in">
+                <div className="bg-white border border-gray-200 rounded-xl px-5 py-6 sm:px-6 sm:py-7 shadow-sm">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-gray-100">
+                        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+                            <div className="w-10 h-10 bg-amber-50 border border-amber-100 rounded-lg flex items-center justify-center shrink-0">
+                                <Clock size={20} className="text-amber-600" />
+                            </div>
+                            <div className="min-w-0">
+                                <h2 className="text-lg font-bold text-gray-900">Verification In Review</h2>
+                                <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+                                    Our compliance team is reviewing your personal documents. This usually takes 24 hours.
+                                </p>
+                            </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-y-4 gap-x-2 text-sm">
-                            <div><span className="text-gray-500 block text-xs">ID Type</span> <span className="font-bold">{user.identityType || 'N/A'}</span></div>
-                            <div><span className="text-gray-500 block text-xs">BVN</span> <span className="font-bold">*******{(user.bvn || '').slice(-4)}</span></div>
-                            <div><span className="text-gray-500 block text-xs">State</span> <span className="font-bold">{user.state || 'Processing...'}</span></div>
-                            <div><span className="text-gray-500 block text-xs">LGA</span> <span className="font-bold">{user.lga || 'Processing...'}</span></div>
+                        <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0 self-start sm:self-center">
+                            Pending Approval
+                        </span>
+                    </div>
+
+                    <div className="mt-5 bg-gray-50/70 rounded-lg p-4 border border-gray-200/80">
+                        <h3 className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-3">Documents Provided</h3>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+                            <div className="min-w-0"><span className="text-gray-400 block text-[11px] mb-0.5">ID Type</span> <span className="font-semibold text-gray-800 break-words">{user.identityType || 'N/A'}</span></div>
+                            <div className="min-w-0"><span className="text-gray-400 block text-[11px] mb-0.5">BVN</span> <span className="font-semibold text-gray-800 font-mono">*******{(user.bvn || '').slice(-4)}</span></div>
+                            <div className="min-w-0"><span className="text-gray-400 block text-[11px] mb-0.5">State</span> <span className="font-semibold text-gray-800 break-words">{user.state || 'Processing...'}</span></div>
+                            <div className="min-w-0"><span className="text-gray-400 block text-[11px] mb-0.5">LGA</span> <span className="font-semibold text-gray-800 break-words">{user.lga || 'Processing...'}</span></div>
                         </div>
                     </div>
-                    <button onClick={handleRefresh} disabled={isRefreshing} className="mt-6 text-gray-500 text-sm font-bold flex items-center justify-center gap-2 hover:text-gray-700 transition-colors mx-auto">
-                        <RefreshCw size={14} className={isRefreshing ? "animate-spin" : ""} /> {isRefreshing ? 'Checking...' : 'Refresh Status'}
-                    </button>
+
+                    <div className="mt-4 flex justify-end">
+                        <button onClick={handleRefresh} disabled={isRefreshing} className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-gray-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 hover:text-gray-900 transition-colors">
+                            <RefreshCw size={13} className={isRefreshing ? "animate-spin" : ""} /> {isRefreshing ? 'Checking...' : 'Refresh Status'}
+                        </button>
+                    </div>
                 </div>
             </div>
         );
@@ -237,130 +247,126 @@ export const Verification: React.FC = () => {
         const isT2 = user.kyc_tier === 't2';
 
         return (
-            <div className="max-w-4xl mx-auto p-1 sm:p-2 md:p-4 animate-fade-in space-y-5 md:space-y-8 min-w-0">
-                {/* Verified Header */}
-                <div className={`rounded-[2.5rem] p-10 text-white text-center shadow-2xl relative overflow-hidden transition-all duration-700 ${isT3 ? 'bg-slate-950 border-b-8 border-slate-800' : isT2 ? 'bg-primary-600 border-b-8 border-primary-800' : 'bg-indigo-600 border-b-8 border-indigo-800'}`}>
-                    {/* Background decorative elements */}
-                    <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-white/5 rounded-full blur-3xl"></div>
-                    <div className="absolute bottom-0 left-0 -ml-16 -mb-16 w-64 h-64 bg-white/5 rounded-full blur-3xl"></div>
-
-                    <div className={`w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-8 border-4 border-white/20 shadow-2xl backdrop-blur-md transition-transform hover:scale-110 duration-500 ${isT3 ? 'bg-amber-400/20 text-amber-400 border-amber-400/30' : 'bg-white/20 text-white border-white/30'}`}>
-                        {isT3 ? <ShieldCheck size={48} /> : <CheckCircle2 size={48} />}
+            <div className="max-w-4xl mx-auto p-1 sm:p-2 md:p-4 animate-fade-in space-y-4 min-w-0">
+                {/* Verified Header — Thin, Neutral & Aligned */}
+                <div className="rounded-xl border border-gray-200 bg-white px-4 py-3.5 sm:px-5 sm:py-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                        <div className={`w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 ${isT3 ? 'bg-slate-50 border-slate-200 text-slate-700' : 'bg-emerald-50 border-emerald-200 text-emerald-600'}`}>
+                            {isT3 ? <ShieldCheck size={20} /> : <CheckCircle2 size={20} />}
+                        </div>
+                        <div className="min-w-0">
+                            <h2 className="text-base sm:text-lg font-bold text-gray-900 tracking-tight leading-tight">
+                                {isT3 ? 'Business Verified (T3)' : 'Personal Verified (T2)'}
+                            </h2>
+                            <p className="text-xs sm:text-sm text-gray-500 mt-0.5 leading-snug">
+                                {isT3 ? 'Your account has full programmatic payout access.' : 'Upgrade to Tier 3 Business to unlock Payout APIs.'}
+                            </p>
+                        </div>
                     </div>
-
-                    <div className="relative z-10">
-                        <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-[0.2em] mb-4 inline-block ${isT3 ? 'bg-amber-400 text-slate-950' : 'bg-white text-primary-600'}`}>
-                            {isT3 ? 'Corporate Tier' : isT2 ? 'Personnel Tier' : 'Standard Tier'}
-                        </span>
-                        <h2 className="text-4xl font-black mb-3 tracking-tight">
-                            {isT3 ? 'Business Verified (T3)' : 'Personal Verified (T2)'}
-                        </h2>
-                        <p className={`max-w-lg mx-auto font-medium text-lg ${isT3 ? 'text-slate-400' : 'text-white/80'}`}>
-                            {isT3 ? 'Your account has full programmatic payout access.' : 'Upgrade to Tier 3 Business to unlock Payout APIs.'}
-                        </p>
-                    </div>
+                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider border shrink-0 self-start sm:self-center ${isT3 ? 'bg-slate-100 text-slate-700 border-slate-200' : isT2 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-gray-100 text-gray-700 border-gray-200'}`}>
+                        {isT3 ? 'Corporate Tier' : isT2 ? 'Personal Tier' : 'Standard Tier'}
+                    </span>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
                     {/* Personal Info */}
-                    <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-100 p-5 sm:p-8 shadow-xl shadow-gray-100/50 hover:shadow-2xl hover:shadow-gray-200/50 transition-all group min-w-0">
-                        <div className="flex items-center justify-between mb-6 sm:mb-8">
-                            <h3 className="text-xs font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                                <User size={16} className="text-primary-500" /> Personal Information
+                    <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5 shadow-sm flex flex-col min-w-0">
+                        <div className="flex items-center justify-between pb-3 mb-4 border-b border-gray-100">
+                            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-2">
+                                <User size={14} className="text-gray-400" /> Personal Information
                             </h3>
-                            <CheckCircle2 size={18} className="text-green-500" />
+                            <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
                         </div>
 
-                        <div className="space-y-6">
-                            <div className="p-4 bg-slate-50 rounded-2xl border border-gray-50 group-hover:bg-white group-hover:border-primary-100 transition-all">
-                                <label className="text-[10px] text-gray-400 font-black uppercase tracking-tighter block mb-1">Legal Full Name</label>
-                                <p className="font-black text-gray-900 text-lg uppercase">{user.fullName || `${user.firstName} ${user.lastName}`}</p>
+                        <div className="space-y-3 flex-1 flex flex-col">
+                            <div className="px-3.5 py-2.5 bg-gray-50/70 rounded-lg border border-gray-100">
+                                <label className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider block mb-0.5">Legal Full Name</label>
+                                <p className="font-semibold text-gray-900 text-sm uppercase break-words">{user.fullName || `${user.firstName} ${user.lastName}`}</p>
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                                <div className="p-4 bg-slate-50 rounded-2xl border border-gray-50 group-hover:bg-white group-hover:border-primary-100 transition-all">
-                                    <label className="text-[10px] text-gray-400 font-black uppercase tracking-tighter block mb-1">State</label>
-                                    <p className="font-black text-gray-900">{user.state || 'N/A'}</p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div className="px-3.5 py-2.5 bg-gray-50/70 rounded-lg border border-gray-100 min-w-0">
+                                    <label className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider block mb-0.5">State</label>
+                                    <p className="font-semibold text-gray-900 text-sm break-words">{user.state || 'N/A'}</p>
                                 </div>
-                                <div className="p-4 bg-slate-50 rounded-2xl border border-gray-50 group-hover:bg-white group-hover:border-primary-100 transition-all">
-                                    <label className="text-[10px] text-gray-400 font-black uppercase tracking-tighter block mb-1">LGA</label>
-                                    <p className="font-black text-gray-900">{user.lga || 'N/A'}</p>
+                                <div className="px-3.5 py-2.5 bg-gray-50/70 rounded-lg border border-gray-100 min-w-0">
+                                    <label className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider block mb-0.5">LGA</label>
+                                    <p className="font-semibold text-gray-900 text-sm break-words">{user.lga || 'N/A'}</p>
                                 </div>
                             </div>
 
-                            <div className="pt-4 border-t border-gray-100 flex items-center justify-center gap-2 text-green-600 text-[10px] font-black uppercase tracking-[0.2em] bg-green-50/50 py-2 rounded-xl">
-                                <ShieldCheck size={12} /> Personal Docs Verified
+                            <div className="mt-auto pt-3">
+                                <div className="flex items-center justify-center gap-1.5 text-emerald-700 text-[11px] font-semibold bg-emerald-50/60 border border-emerald-100 py-2 rounded-lg">
+                                    <ShieldCheck size={13} /> Personal Docs Verified
+                                </div>
                             </div>
                         </div>
                     </div>
 
                     {/* Business Column */}
-                    <div className={`rounded-3xl border p-8 shadow-xl transition-all group relative overflow-hidden flex flex-col ${isT3 ? 'bg-white border-amber-100 shadow-amber-50' : 'bg-white border-gray-100 shadow-gray-100/50'}`}>
-                        {isT3 && <div className="absolute top-0 right-0 w-24 h-24 bg-amber-400/5 rounded-full -mr-12 -mt-12"></div>}
-
-                        <div className="flex items-center justify-between mb-8">
-                            <h3 className="text-xs font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                                <Briefcase size={16} className={isT3 ? 'text-amber-500' : 'text-gray-400'} /> Business Status
+                    <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5 shadow-sm flex flex-col min-w-0">
+                        <div className="flex items-center justify-between pb-3 mb-4 border-b border-gray-100">
+                            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-2">
+                                <Briefcase size={14} className="text-gray-400" /> Business Status
                             </h3>
-                            {isT3 && <Zap size={18} className="text-amber-500 fill-amber-500" />}
+                            {isT3 && <Zap size={15} className="text-gray-500 shrink-0" />}
                         </div>
 
                         {user.payoutRequestStatus === 'pending' ? (
-                            <div className="flex-1 flex flex-col items-center justify-center text-center py-6 bg-amber-50/50 rounded-2xl border border-amber-100/50">
-                                <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mb-4">
-                                    <Clock size={32} className="text-amber-500 animate-pulse" />
-                                </div>
-                                <h4 className="text-amber-900 font-black text-sm uppercase tracking-tight">Upgrade Under Review</h4>
-                                <div className="mt-4 text-left w-full px-6 space-y-3">
-                                    <div>
-                                        <label className="text-[10px] text-amber-600 font-bold uppercase block">Business Name</label>
-                                        <p className="text-xs font-black text-slate-800">{user.businessName}</p>
+                            <div className="flex-1 flex flex-col justify-between gap-3">
+                                <div className="space-y-3">
+                                    <div className="flex items-center gap-2.5 px-3.5 py-2.5 bg-amber-50/70 border border-amber-100 rounded-lg">
+                                        <Clock size={16} className="text-amber-600 shrink-0" />
+                                        <span className="text-xs font-semibold text-amber-800">Upgrade Under Review</span>
                                     </div>
-                                    <div>
-                                        <label className="text-[10px] text-amber-600 font-bold uppercase block">RC Number</label>
-                                        <p className="text-xs font-black text-slate-800">{user.rcNumber}</p>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div className="px-3.5 py-2.5 bg-gray-50/70 rounded-lg border border-gray-100 min-w-0">
+                                            <label className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider block mb-0.5">Business Name</label>
+                                            <p className="text-sm font-semibold text-gray-900 break-words">{user.businessName}</p>
+                                        </div>
+                                        <div className="px-3.5 py-2.5 bg-gray-50/70 rounded-lg border border-gray-100 min-w-0">
+                                            <label className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider block mb-0.5">RC Number</label>
+                                            <p className="text-sm font-semibold text-gray-900 font-mono break-words">{user.rcNumber}</p>
+                                        </div>
                                     </div>
                                 </div>
-                                <button onClick={handleRefresh} disabled={isRefreshing} className="mt-6 px-8 py-3 bg-white border-2 border-amber-200 text-amber-600 rounded-2xl text-[10px] font-black uppercase flex items-center gap-2 hover:bg-amber-50 transition-all">
+                                <button onClick={handleRefresh} disabled={isRefreshing} className="w-full py-2 bg-white border border-gray-200 text-gray-700 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-gray-50 transition-colors">
                                     <RefreshCw size={12} className={isRefreshing ? 'animate-spin' : ''} /> {isRefreshing ? 'Verifying...' : 'Refresh Status'}
                                 </button>
                             </div>
                         ) : isT3 ? (
-                            <div className="space-y-6 flex-1 flex flex-col">
-                                <div className="p-4 bg-amber-50/30 rounded-2xl border border-amber-50 group-hover:bg-amber-50/50 group-hover:border-amber-100 transition-all">
-                                    <label className="text-[10px] text-amber-600 font-black uppercase tracking-tighter block mb-1">Registered Business Name</label>
-                                    <p className="font-black text-slate-900 text-lg uppercase">{user.businessName}</p>
+                            <div className="space-y-3 flex-1 flex flex-col">
+                                <div className="px-3.5 py-2.5 bg-gray-50/70 rounded-lg border border-gray-100">
+                                    <label className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider block mb-0.5">Registered Business Name</label>
+                                    <p className="font-semibold text-gray-900 text-sm uppercase break-words">{user.businessName}</p>
                                 </div>
 
-                                <div className="p-4 bg-amber-50/30 rounded-2xl border border-amber-50 group-hover:bg-amber-50/50 group-hover:border-amber-100 transition-all">
-                                    <label className="text-[10px] text-amber-600 font-black uppercase tracking-tighter block mb-1">RC Number / Registration</label>
-                                    <p className="font-black text-slate-900 font-mono text-lg tracking-widest">{user.rcNumber}</p>
+                                <div className="px-3.5 py-2.5 bg-gray-50/70 rounded-lg border border-gray-100">
+                                    <label className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider block mb-0.5">RC Number / Registration</label>
+                                    <p className="font-semibold text-gray-900 font-mono text-sm tracking-wider">{user.rcNumber}</p>
                                 </div>
 
-                                <div className="mt-auto pt-6 flex items-center justify-center gap-3 text-amber-600 bg-amber-50 rounded-2xl py-4 border border-amber-100/50">
-                                    <div className="w-10 h-10 bg-amber-400 rounded-full flex items-center justify-center shadow-lg shadow-amber-200">
-                                        <Zap size={18} className="text-slate-900 fill-slate-900" />
-                                    </div>
-                                    <div className="text-left">
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-900">Payout Access</p>
-                                        <p className="text-[10px] font-bold uppercase text-amber-600">ACTIVATED & PROGRAMMATIC</p>
+                                <div className="mt-auto pt-3">
+                                    <div className="flex items-center justify-center gap-2 text-slate-700 bg-slate-50 border border-slate-200 rounded-lg py-2 px-3">
+                                        <Zap size={13} className="text-slate-600 shrink-0" />
+                                        <span className="text-[11px] font-semibold">Payout Access Activated</span>
                                     </div>
                                 </div>
                             </div>
                         ) : (
-                            <div className="flex-1 flex flex-col items-center justify-center text-center py-6">
-                                <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                                    <Building2 size={40} className="text-gray-200" />
+                            <div className="flex-1 flex flex-col items-center justify-center text-center py-3">
+                                <div className="w-11 h-11 bg-gray-50 border border-gray-100 rounded-lg flex items-center justify-center mb-3">
+                                    <Building2 size={20} className="text-gray-400" />
                                 </div>
-                                <h4 className="text-gray-900 font-black text-lg mb-2">Corporate Upgrade</h4>
-                                <p className="text-gray-400 text-xs font-medium mb-8 px-6 leading-relaxed">
+                                <h4 className="text-gray-900 font-semibold text-sm mb-1">Corporate Upgrade</h4>
+                                <p className="text-gray-500 text-xs mb-4 max-w-xs leading-relaxed">
                                     Accept massive API payouts and unlock corporate-scale limits for your business.
                                 </p>
                                 <button
                                     onClick={() => setIsBusinessUpgrade(true)}
-                                    className="w-full py-4 bg-primary-600 text-white rounded-2xl font-black text-sm shadow-xl shadow-primary-100 hover:bg-primary-700 transition-all hover:-translate-y-1 active:translate-y-0"
+                                    className="w-full py-2.5 bg-gray-900 hover:bg-gray-800 text-white rounded-lg font-semibold text-xs uppercase tracking-wider transition-colors"
                                 >
-                                    GET TIER 3 ACCESS
+                                    Get Tier 3 Access
                                 </button>
                             </div>
                         )}
@@ -369,104 +375,102 @@ export const Verification: React.FC = () => {
 
                 {/* Business Modal */}
                 {isBusinessUpgrade && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
-                        <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
-                            <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fade-in">
+                        <div className="bg-white rounded-xl border border-gray-200 w-full max-w-lg shadow-xl overflow-hidden max-h-[90vh] overflow-y-auto">
+                            <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center">
                                 <div>
-                                    <h3 className="text-lg font-black text-gray-900 tracking-tight">Business Upgrade (T3)</h3>
-                                    <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-0.5">Corporate verification</p>
+                                    <h3 className="text-base font-bold text-gray-900 tracking-tight">Business Upgrade (T3)</h3>
+                                    <p className="text-[11px] text-gray-500 mt-0.5">Corporate verification</p>
                                 </div>
-                                <button onClick={() => setIsBusinessUpgrade(false)} className="w-8 h-8 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-400 hover:text-gray-600 shadow-sm transition-all">
-                                    <span className="text-xl">&times;</span>
+                                <button onClick={() => setIsBusinessUpgrade(false)} className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors">
+                                    <span className="text-lg leading-none">&times;</span>
                                 </button>
                             </div>
-                            <form onSubmit={handleBusinessUpgrade} className="p-6 space-y-5">
+                            <form onSubmit={handleBusinessUpgrade} className="p-5 space-y-4">
                                 {successMsg && (
-                                    <div className="p-3 bg-green-50 text-green-700 text-xs rounded-xl flex items-center gap-2">
-                                        <CheckCircle2 size={16} /> {successMsg}
+                                    <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs rounded-lg flex items-center gap-2">
+                                        <CheckCircle2 size={15} className="shrink-0" /> {successMsg}
                                     </div>
                                 )}
                                 {error && (
-                                    <div className="p-3 bg-red-50 text-red-700 text-sm rounded-xl flex items-center gap-2 animate-shake">
-                                        <AlertCircle size={16} /> {error}
+                                    <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg flex items-center gap-2">
+                                        <AlertCircle size={15} className="shrink-0" /> {error}
                                     </div>
                                 )}
 
                                 <div>
-                                    <label className="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">Registered Business Name</label>
+                                    <label className="block text-[11px] font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Registered Business Name</label>
                                     <div className="relative">
                                         <input
                                             type="text" name="businessName" value={formData.businessName} onChange={handleChange} required
-                                            className="w-full pl-10 pr-4 py-3.5 rounded-xl border border-gray-200 focus:border-primary-500 outline-none transition-all text-sm font-medium"
+                                            className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-gray-200 focus:border-gray-400 outline-none transition-colors text-sm text-gray-900"
                                             placeholder="e.g. VTStack Ventures"
                                         />
-                                        <Building2 size={16} className="absolute left-3.5 top-3.5 text-gray-400" />
+                                        <Building2 size={15} className="absolute left-3 top-3 text-gray-400" />
                                     </div>
                                 </div>
 
                                 <div>
-                                    <label className="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">Business Physical Address</label>
+                                    <label className="block text-[11px] font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Business Physical Address</label>
                                     <div className="relative">
                                         <input
                                             type="text" name="businessAddress" value={formData.businessAddress} onChange={handleChange} required
-                                            className="w-full pl-10 pr-4 py-3.5 rounded-xl border border-gray-200 focus:border-primary-500 outline-none transition-all text-sm font-medium"
+                                            className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-gray-200 focus:border-gray-400 outline-none transition-colors text-sm text-gray-900"
                                             placeholder="Full business address"
                                         />
-                                        <MapPin size={16} className="absolute left-3.5 top-3.5 text-gray-400" />
+                                        <MapPin size={15} className="absolute left-3 top-3 text-gray-400" />
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
-                                        <label className="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">RC Number (CAC)</label>
+                                        <label className="block text-[11px] font-semibold text-gray-600 uppercase tracking-wider mb-1.5">RC Number (CAC)</label>
                                         <div className="relative">
                                             <input
                                                 type="text" name="rcNumber" value={formData.rcNumber} onChange={handleChange} required
-                                                className="w-full pl-10 pr-4 py-3.5 rounded-xl border border-gray-200 focus:border-primary-500 outline-none transition-all text-sm font-mono font-bold"
+                                                className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-gray-200 focus:border-gray-400 outline-none transition-colors text-sm font-mono font-semibold text-gray-900"
                                                 placeholder="RC123456"
                                             />
-                                            <Hash size={16} className="absolute left-3.5 top-3.5 text-gray-400" />
+                                            <Hash size={15} className="absolute left-3 top-3 text-gray-400" />
                                         </div>
                                     </div>
                                     <div>
-                                        <label className="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">Company Phone</label>
+                                        <label className="block text-[11px] font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Company Phone</label>
                                         <input
                                             type="tel" name="businessPhone" value={formData.businessPhone} onChange={handleChange} required
-                                            className="w-full px-4 py-3.5 rounded-xl border border-gray-200 focus:border-primary-500 outline-none transition-all text-sm font-medium"
+                                            className="w-full px-3.5 py-2.5 rounded-lg border border-gray-200 focus:border-gray-400 outline-none transition-colors text-sm text-gray-900"
                                             placeholder="080..."
                                         />
                                     </div>
                                 </div>
 
-                                <div>
-                                    <label className="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">CAC Certificate (PDF/Image)</label>
-                                    <div className="relative">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="block text-[11px] font-semibold text-gray-600 uppercase tracking-wider mb-1.5">CAC Certificate</label>
                                         <input type="file" name="cacDocument" id="cacDocument" className="hidden" onChange={handleFileChange} />
-                                        <label htmlFor="cacDocument" className="flex items-center justify-center gap-3 w-full p-4 border-2 border-dashed border-gray-100 rounded-xl hover:bg-slate-50 cursor-pointer transition-all">
+                                        <label htmlFor="cacDocument" className="flex items-center justify-center gap-2 w-full px-3 py-3 border border-dashed border-gray-300 rounded-lg bg-gray-50/60 hover:bg-gray-50 cursor-pointer transition-colors">
                                             {formData.cacDocument ? (
-                                                <CheckCircle2 className="text-green-500" size={20} />
+                                                <CheckCircle2 className="text-emerald-600 shrink-0" size={16} />
                                             ) : (
-                                                <Upload size={18} className="text-gray-400" />
+                                                <Upload size={15} className="text-gray-400 shrink-0" />
                                             )}
-                                            <span className="text-xs text-gray-600 font-bold uppercase tracking-wider">
-                                                {formData.cacDocument ? 'CAC Certificate Ready' : 'Upload CAC Document'}
+                                            <span className="text-xs text-gray-600 font-medium truncate">
+                                                {formData.cacDocument ? 'CAC Ready' : 'Upload CAC'}
                                             </span>
                                         </label>
                                     </div>
-                                </div>
 
-                                <div>
-                                    <label className="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">Business Utility Bill</label>
-                                    <div className="relative">
+                                    <div>
+                                        <label className="block text-[11px] font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Business Utility Bill</label>
                                         <input type="file" name="utilityBill" id="bizUtility" className="hidden" onChange={handleFileChange} />
-                                        <label htmlFor="bizUtility" className="flex items-center justify-center gap-3 w-full p-4 border-2 border-dashed border-gray-100 rounded-xl hover:bg-slate-50 cursor-pointer transition-all">
+                                        <label htmlFor="bizUtility" className="flex items-center justify-center gap-2 w-full px-3 py-3 border border-dashed border-gray-300 rounded-lg bg-gray-50/60 hover:bg-gray-50 cursor-pointer transition-colors">
                                             {formData.utilityBill ? (
-                                                <CheckCircle2 className="text-green-500" size={20} />
+                                                <CheckCircle2 className="text-emerald-600 shrink-0" size={16} />
                                             ) : (
-                                                <Upload size={18} className="text-gray-400" />
+                                                <Upload size={15} className="text-gray-400 shrink-0" />
                                             )}
-                                            <span className="text-xs text-gray-600 font-bold uppercase tracking-wider">
-                                                {formData.utilityBill ? 'Utility Bill Ready' : 'Upload Utility Bill'}
+                                            <span className="text-xs text-gray-600 font-medium truncate">
+                                                {formData.utilityBill ? 'Utility Ready' : 'Upload Bill'}
                                             </span>
                                         </label>
                                     </div>
@@ -474,9 +478,9 @@ export const Verification: React.FC = () => {
 
                                 <button
                                     type="submit" disabled={isLoading}
-                                    className="w-full py-4 bg-gray-900 border-b-4 border-gray-700 text-white rounded-2xl font-black text-sm hover:bg-black transition-all shadow-xl shadow-gray-200 mt-4 active:translate-y-1 active:border-b-0"
+                                    className="w-full py-2.5 bg-gray-900 hover:bg-gray-800 text-white rounded-lg font-semibold text-xs uppercase tracking-wider transition-colors disabled:opacity-50 mt-2"
                                 >
-                                    {isLoading ? 'UPGRADING...' : 'SUBMIT UPGRADE REQUEST'}
+                                    {isLoading ? 'Upgrading...' : 'Submit Upgrade Request'}
                                 </button>
                             </form>
                         </div>
@@ -488,94 +492,93 @@ export const Verification: React.FC = () => {
 
     // 4. Default: Verification Wizard (Step 1-3)
     return (
-        <div className="max-w-4xl mx-auto p-4 md:p-6 space-y-8 pb-20 animate-fade-in">
+        <div className="max-w-4xl mx-auto p-1 sm:p-2 md:p-4 space-y-4 pb-16 animate-fade-in min-w-0">
             {/* T1 Verified Banner */}
             {(user.kycLevel === 1 || user.kyc_tier === 't1') && (
-                <div className="bg-green-50 border border-green-200 rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm animate-fade-in">
-                    <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center shrink-0">
-                            <CheckCircle2 size={24} className="text-green-600" />
+                <div className="bg-white border border-gray-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-center shrink-0">
+                            <CheckCircle2 size={16} className="text-emerald-600" />
                         </div>
-                        <div>
-                            <h3 className="text-green-900 font-black text-lg tracking-tight">Tier 1 (T1) Approved</h3>
-                            <p className="text-green-700 text-sm font-medium mt-1">Your email is verified. Please submit your Tier 2 details below for review.</p>
+                        <div className="min-w-0">
+                            <h3 className="text-gray-900 font-semibold text-sm leading-tight">Tier 1 (T1) Approved</h3>
+                            <p className="text-gray-500 text-xs mt-0.5">Your email is verified. Submit your Tier 2 details below for review.</p>
                         </div>
                     </div>
-                    <span className="px-4 py-1.5 bg-green-200 text-green-800 rounded-full text-[10px] font-black uppercase tracking-widest shrink-0">
+                    <span className="px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[10px] font-semibold uppercase tracking-wider shrink-0 self-start sm:self-center">
                         T1 Active
                     </span>
                 </div>
             )}
 
             {/* Steps Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 bg-white p-5 sm:p-8 rounded-2xl sm:rounded-3xl border border-gray-100 shadow-sm relative overflow-hidden">
-                <div className="absolute right-0 top-0 w-32 h-32 bg-primary-600/5 rounded-full -mr-16 -mt-16"></div>
-                <div>
-                    <h1 className="text-3xl font-black text-gray-900 tracking-tight">Personal Verification</h1>
-                    <p className="text-sm text-gray-500 mt-1 font-medium italic">Complete Tier 2 or 3 verification to unlock higher transaction limits and Payout APIs.</p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-4 py-3.5 sm:px-5 sm:py-4 rounded-xl border border-gray-200 shadow-sm">
+                <div className="min-w-0">
+                    <h1 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight">Personal Verification</h1>
+                    <p className="text-xs sm:text-sm text-gray-500 mt-0.5">Complete Tier 2 or 3 verification to unlock higher transaction limits and Payout APIs.</p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 shrink-0">
                     {[1, 2, 3].map(i => (
-                        <div key={i} className={`h-2.5 rounded-full transition-all duration-500 ${step >= i ? 'w-10 bg-primary-600 shadow-md shadow-primary-100' : 'w-6 bg-gray-100'}`}></div>
+                        <div key={i} className={`h-1.5 rounded-full transition-all duration-300 ${step >= i ? 'w-8 bg-gray-900' : 'w-5 bg-gray-200'}`}></div>
                     ))}
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <div className="lg:col-span-2">
-                    <div className="bg-white rounded-3xl border border-gray-100 shadow-xl shadow-gray-100/50 overflow-hidden">
-                        <div className="px-8 py-6 border-b border-gray-100 bg-gray-50/30 flex justify-between items-center font-bold">
-                            <span className="text-gray-900 italic">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+                <div className="lg:col-span-2 min-w-0">
+                    <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                        <div className="px-4 sm:px-5 py-3 border-b border-gray-100 bg-gray-50/50 flex justify-between items-center gap-2">
+                            <span className="text-sm font-semibold text-gray-900">
                                 {step === 1 && 'Home Address & Location'}
                                 {step === 2 && 'Identity Documents (BVN)'}
                                 {step === 3 && 'Photography & Proof'}
                             </span>
-                            <span className="text-[10px] text-primary-600 bg-primary-100 px-3 py-1 rounded-full uppercase tracking-tighter">Phase {step}</span>
+                            <span className="text-[10px] font-semibold text-gray-600 bg-white border border-gray-200 px-2.5 py-0.5 rounded-full uppercase tracking-wider shrink-0">Step {step} of 3</span>
                         </div>
 
-                        <div className="p-8">
+                        <div className="p-4 sm:p-5">
                             {error && (
-                                <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-3 animate-shake">
-                                    <AlertCircle size={20} className="text-red-600 shrink-0" />
-                                    <p className="text-sm text-red-800 font-black">{error}</p>
+                                <div className="mb-4 px-3.5 py-2.5 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2.5">
+                                    <AlertCircle size={16} className="text-red-500 shrink-0" />
+                                    <p className="text-xs sm:text-sm text-red-700 font-medium">{error}</p>
                                 </div>
                             )}
 
-                            <form onSubmit={handleSubmitKYC} className="space-y-6">
+                            <form onSubmit={handleSubmitKYC} className="space-y-4">
                                 {step === 1 && (
-                                    <div className="space-y-5 animate-fade-in">
+                                    <div className="space-y-3.5 animate-fade-in">
                                         <div>
-                                            <label className="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-2">Legal State of Residence</label>
+                                            <label className="block text-[11px] font-semibold uppercase tracking-wider text-gray-600 mb-1.5">Legal State of Residence</label>
                                             <div className="relative">
                                                 <select
                                                     name="state" value={formData.state} onChange={handleChange}
-                                                    className="w-full pl-4 pr-10 py-4 rounded-2xl border border-gray-100 focus:border-primary-500 outline-none appearance-none font-bold text-gray-900 bg-slate-50 transition-all hover:bg-white"
+                                                    className="w-full pl-3.5 pr-9 py-2.5 rounded-lg border border-gray-200 focus:border-gray-400 outline-none appearance-none text-sm font-medium text-gray-900 bg-white transition-colors"
                                                 >
                                                     <option value="">Select Resident State</option>
                                                     {NIGERIAN_STATES.map(s => <option key={s.name} value={s.name}>{s.name}</option>)}
                                                 </select>
-                                                <MapPin className="absolute right-4 top-4 text-gray-400 pointer-events-none" size={18} />
+                                                <MapPin className="absolute right-3 top-3 text-gray-400 pointer-events-none" size={16} />
                                             </div>
                                         </div>
                                         <div>
-                                            <label className="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-2">Local Government Area (LGA)</label>
+                                            <label className="block text-[11px] font-semibold uppercase tracking-wider text-gray-600 mb-1.5">Local Government Area (LGA)</label>
                                             <div className="relative">
                                                 <select
                                                     name="lga" value={formData.lga} onChange={handleChange}
-                                                    className="w-full pl-4 pr-10 py-4 rounded-2xl border border-gray-100 focus:border-primary-500 outline-none appearance-none font-bold text-gray-900 bg-slate-50 transition-all hover:bg-white"
+                                                    className="w-full pl-3.5 pr-9 py-2.5 rounded-lg border border-gray-200 focus:border-gray-400 outline-none appearance-none text-sm font-medium text-gray-900 bg-white disabled:bg-gray-50 disabled:text-gray-400 transition-colors"
                                                     disabled={!formData.state}
                                                 >
                                                     <option value="">Select LGA</option>
                                                     {availableLgas.map(lga => <option key={lga} value={lga}>{lga}</option>)}
                                                 </select>
-                                                <MapPin className="absolute right-4 top-4 text-gray-400 pointer-events-none" size={18} />
+                                                <MapPin className="absolute right-3 top-3 text-gray-400 pointer-events-none" size={16} />
                                             </div>
                                         </div>
                                         <div>
-                                            <label className="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-2">Full Residential Address</label>
+                                            <label className="block text-[11px] font-semibold uppercase tracking-wider text-gray-600 mb-1.5">Full Residential Address</label>
                                             <textarea
                                                 name="address" value={formData.address} onChange={handleChange}
-                                                className="w-full p-4 rounded-2xl border border-gray-100 focus:border-primary-500 outline-none font-bold text-gray-900 bg-slate-50 transition-all hover:bg-white placeholder:text-gray-300"
+                                                className="w-full px-3.5 py-2.5 rounded-lg border border-gray-200 focus:border-gray-400 outline-none text-sm font-medium text-gray-900 bg-white transition-colors placeholder:text-gray-400"
                                                 placeholder="Street Name, Building Number..." rows={3}
                                             />
                                         </div>
@@ -583,18 +586,18 @@ export const Verification: React.FC = () => {
                                 )}
 
                                 {step === 2 && (
-                                    <div className="space-y-6 animate-fade-in">
+                                    <div className="space-y-4 animate-fade-in">
                                         <div>
-                                            <label className="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-4">Select Identity Document</label>
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            <label className="block text-[11px] font-semibold uppercase tracking-wider text-gray-600 mb-2">Select Identity Document</label>
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                                 {['National ID Card', 'Driver\'s License', 'Voter\'s Card', 'Intl. Passport'].map(type => (
                                                     <label key={type} className={`
-                                                        cursor-pointer p-4 rounded-2xl border-2 flex items-center gap-3 transition-all
-                                                        ${formData.identityType === type ? 'border-primary-600 bg-primary-100 text-primary-900 shadow-md' : 'border-gray-50 hover:border-gray-200 bg-slate-50'}
+                                                        cursor-pointer px-3.5 py-2.5 rounded-lg border flex items-center gap-2.5 transition-colors
+                                                        ${formData.identityType === type ? 'border-gray-900 bg-gray-50 text-gray-900' : 'border-gray-200 hover:border-gray-300 bg-white text-gray-700'}
                                                     `}>
                                                         <input type="radio" name="identityType" value={type} checked={formData.identityType === type} onChange={handleChange} className="hidden" />
-                                                        <ShieldCheck size={18} className={formData.identityType === type ? 'text-primary-700' : 'text-gray-300'} />
-                                                        <span className="text-xs font-black uppercase">{type}</span>
+                                                        <ShieldCheck size={15} className={formData.identityType === type ? 'text-gray-900 shrink-0' : 'text-gray-300 shrink-0'} />
+                                                        <span className="text-xs font-semibold">{type}</span>
                                                     </label>
                                                 ))}
                                             </div>
@@ -603,7 +606,7 @@ export const Verification: React.FC = () => {
                                         {/* Dynamic ID Number Field based on identity type */}
                                         {formData.identityType && (
                                             <div>
-                                                <label className="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-2">
+                                                <label className="block text-[11px] font-semibold uppercase tracking-wider text-gray-600 mb-1.5">
                                                     {formData.identityType === 'National ID Card' ? 'National Identification Number (NIN)' :
                                                      formData.identityType === 'Driver\'s License' ? "Driver's License Number" :
                                                      formData.identityType === 'Voter\'s Card' ? 'Voter Registration Number (VIN)' :
@@ -621,86 +624,86 @@ export const Verification: React.FC = () => {
                                                             formData.identityType === 'Voter\'s Card' ? 'Enter Voter ID Number (VIN)' :
                                                             formData.identityType === 'Intl. Passport' ? 'Enter passport number (e.g. A12345678)' : 'Enter ID number'
                                                         }
-                                                        className="w-full pl-12 pr-4 py-4 rounded-2xl border border-gray-100 focus:border-primary-500 outline-none font-mono font-bold tracking-wider bg-slate-50"
+                                                        className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-gray-200 focus:border-gray-400 outline-none font-mono text-sm font-semibold tracking-wider bg-white text-gray-900"
                                                     />
-                                                    <Hash className="absolute left-4 top-4 text-gray-400" size={20} />
+                                                    <Hash className="absolute left-3 top-3 text-gray-400" size={16} />
                                                 </div>
                                             </div>
                                         )}
 
                                         <div>
-                                            <label className="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-2">Bank Verification Number (BVN — 11 Digits)</label>
+                                            <label className="block text-[11px] font-semibold uppercase tracking-wider text-gray-600 mb-1.5">Bank Verification Number (BVN — 11 Digits)</label>
                                             <div className="relative">
                                                 <input
                                                     type="text" name="bvn" value={formData.bvn} onChange={handleChange} placeholder="00000000000" maxLength={11}
-                                                    className="w-full pl-12 pr-4 py-4 rounded-2xl border border-gray-100 focus:border-primary-500 outline-none font-mono font-black text-lg tracking-widest bg-slate-50"
+                                                    className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-gray-200 focus:border-gray-400 outline-none font-mono font-semibold text-sm tracking-widest bg-white text-gray-900"
                                                 />
-                                                <Hash className="absolute left-4 top-4.5 text-gray-400" size={20} />
+                                                <Hash className="absolute left-3 top-3 text-gray-400" size={16} />
                                             </div>
                                         </div>
                                     </div>
                                 )}
 
                                 {step === 3 && (
-                                    <div className="space-y-6 animate-fade-in">
-                                        <div className="bg-primary-50 border border-primary-100 p-5 rounded-2xl flex items-start gap-4">
-                                            <Info size={24} className="text-primary-600 shrink-0" />
-                                            <p className="text-xs text-primary-900 font-medium leading-relaxed italic">
-                                                "Ensure your selfie matches the ID card you provide. Images must be clear without glare or shadows."
+                                    <div className="space-y-4 animate-fade-in">
+                                        <div className="bg-gray-50 border border-gray-200 px-3.5 py-2.5 rounded-lg flex items-start gap-2.5">
+                                            <Info size={16} className="text-gray-500 shrink-0 mt-0.5" />
+                                            <p className="text-xs text-gray-600 leading-relaxed">
+                                                Ensure your selfie matches the ID card you provide. Images must be clear without glare or shadows.
                                             </p>
                                         </div>
 
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                            <div className="space-y-2">
-                                                <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Identity Card Image</label>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            <div className="space-y-1.5">
+                                                <label className="text-[11px] font-semibold uppercase tracking-wider text-gray-600">Identity Card Image</label>
                                                 <input type="file" name="idCard" id="idCard" className="hidden" onChange={handleFileChange} />
-                                                <label htmlFor="idCard" className="flex flex-col items-center justify-center p-8 bg-slate-50 border-2 border-dashed border-gray-100 rounded-3xl cursor-pointer hover:bg-white transition-all overflow-hidden group">
-                                                    {formData.idCard ? <CheckCircle2 className="text-green-500 mb-2" /> : <Upload className="text-gray-300 mb-2 group-hover:text-primary-400 transition-colors" />}
-                                                    <span className="text-[10px] font-black uppercase tracking-tighter text-gray-500">{formData.idCard ? 'Selected' : 'Click to Upload'}</span>
+                                                <label htmlFor="idCard" className="flex flex-col items-center justify-center p-5 bg-gray-50/60 border border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+                                                    {formData.idCard ? <CheckCircle2 size={18} className="text-emerald-600 mb-1.5" /> : <Upload size={18} className="text-gray-400 mb-1.5" />}
+                                                    <span className="text-xs font-medium text-gray-600">{formData.idCard ? 'Selected' : 'Click to Upload'}</span>
                                                 </label>
                                             </div>
-                                            <div className="space-y-2">
-                                                <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Live Selfie Photo</label>
+                                            <div className="space-y-1.5">
+                                                <label className="text-[11px] font-semibold uppercase tracking-wider text-gray-600">Live Selfie Photo</label>
                                                 <input type="file" name="selfie" id="selfie" className="hidden" onChange={handleFileChange} />
-                                                <label htmlFor="selfie" className="flex flex-col items-center justify-center p-8 bg-slate-50 border-2 border-dashed border-gray-100 rounded-3xl cursor-pointer hover:bg-white transition-all overflow-hidden group">
-                                                    {formData.selfie ? <CheckCircle2 className="text-green-500 mb-2" /> : <User className="text-gray-300 mb-2 group-hover:text-primary-400 transition-colors" />}
-                                                    <span className="text-[10px] font-black uppercase tracking-tighter text-gray-500">{formData.selfie ? 'Selected' : 'Click to Upload'}</span>
+                                                <label htmlFor="selfie" className="flex flex-col items-center justify-center p-5 bg-gray-50/60 border border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+                                                    {formData.selfie ? <CheckCircle2 size={18} className="text-emerald-600 mb-1.5" /> : <User size={18} className="text-gray-400 mb-1.5" />}
+                                                    <span className="text-xs font-medium text-gray-600">{formData.selfie ? 'Selected' : 'Click to Upload'}</span>
                                                 </label>
                                             </div>
                                         </div>
 
-                                        <div className="space-y-2">
-                                            <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Utility Bill (Proof of Address)</label>
+                                        <div className="space-y-1.5">
+                                            <label className="text-[11px] font-semibold uppercase tracking-wider text-gray-600">Utility Bill (Proof of Address)</label>
                                             <input type="file" name="utilityBill" id="personalUtility" className="hidden" onChange={handleFileChange} />
-                                            <label htmlFor="personalUtility" className="flex flex-col items-center justify-center p-8 bg-slate-50 border-2 border-dashed border-gray-100 rounded-3xl cursor-pointer hover:bg-white transition-all overflow-hidden group">
-                                                {formData.utilityBill ? <CheckCircle2 className="text-green-500 mb-2" /> : <MapPin className="text-gray-300 mb-2 group-hover:text-primary-400 transition-colors" />}
-                                                <span className="text-[10px] font-black uppercase tracking-tighter text-gray-500">{formData.utilityBill ? 'Selected' : 'Click to Upload'}</span>
+                                            <label htmlFor="personalUtility" className="flex flex-col items-center justify-center p-5 bg-gray-50/60 border border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+                                                {formData.utilityBill ? <CheckCircle2 size={18} className="text-emerald-600 mb-1.5" /> : <MapPin size={18} className="text-gray-400 mb-1.5" />}
+                                                <span className="text-xs font-medium text-gray-600">{formData.utilityBill ? 'Selected' : 'Click to Upload'}</span>
                                             </label>
                                         </div>
                                     </div>
                                 )}
 
-                                <div className="pt-8 mt-10 border-t border-gray-50 flex items-center justify-between">
+                                <div className="pt-4 mt-4 border-t border-gray-100 flex items-center justify-between gap-3">
                                     {step > 1 ? (
-                                        <button type="button" onClick={handleBack} className="flex items-center gap-2 text-sm font-black text-gray-400 hover:text-gray-900 transition-colors">
-                                            <ChevronLeft size={20} /> PREVIOUS
+                                        <button type="button" onClick={handleBack} className="flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-gray-900 transition-colors">
+                                            <ChevronLeft size={16} /> Previous
                                         </button>
                                     ) : <div />}
 
                                     {step < 3 ? (
                                         <button
                                             type="button" onClick={handleNext}
-                                            className="px-10 py-4 bg-gray-900 border-b-4 border-gray-700 text-white rounded-2xl font-black text-sm hover:shadow-xl transition-all flex items-center gap-3 active:translate-y-1 active:border-b-0"
+                                            className="px-5 py-2.5 bg-gray-900 hover:bg-gray-800 text-white rounded-lg font-semibold text-xs uppercase tracking-wider transition-colors flex items-center gap-1.5"
                                         >
-                                            PROCEED <ChevronRight size={20} />
+                                            Proceed <ChevronRight size={15} />
                                         </button>
                                     ) : (
                                         <button
                                             type="submit" disabled={isLoading || !formData.idCard || !formData.selfie || !formData.utilityBill}
-                                            className="px-10 py-4 bg-primary-600 border-b-4 border-primary-800 text-white rounded-2xl font-black text-sm shadow-xl shadow-primary-200 hover:bg-primary-700 transition-all flex items-center gap-3 disabled:opacity-50 active:translate-y-1 active:border-b-0"
+                                            className="px-5 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg font-semibold text-xs uppercase tracking-wider transition-colors flex items-center gap-2 disabled:opacity-50"
                                         >
-                                            {isLoading ? <Loader2 className="animate-spin" /> : <ShieldCheck />}
-                                            FINALIZE VERIFICATION
+                                            {isLoading ? <Loader2 size={15} className="animate-spin" /> : <ShieldCheck size={15} />}
+                                            Finalize Verification
                                         </button>
                                     )}
                                 </div>
@@ -710,24 +713,23 @@ export const Verification: React.FC = () => {
                 </div>
 
                 {/* Sidebar Column */}
-                <div className="space-y-6">
-                    <div className="bg-indigo-900 rounded-3xl p-8 text-white relative overflow-hidden shadow-2xl">
-                        <Zap className="absolute -right-4 -top-4 text-white/10" size={120} />
-                        <h4 className="text-xl font-black mb-4 flex items-center gap-2">
-                            Full Control
+                <div className="min-w-0">
+                    <div className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 shadow-sm">
+                        <h4 className="text-sm font-bold text-gray-900 mb-3 flex items-center gap-2">
+                            <Zap size={15} className="text-gray-500" /> Full Control
                         </h4>
-                        <div className="space-y-5">
-                            <div className="flex gap-4">
-                                <div className="w-6 h-6 bg-white/10 rounded-lg flex items-center justify-center text-xs font-black">1</div>
-                                <p className="text-xs text-indigo-100 font-medium leading-relaxed italic">"Get unlimited virtual accounts."</p>
+                        <div className="space-y-3">
+                            <div className="flex items-center gap-3">
+                                <div className="w-6 h-6 bg-gray-100 border border-gray-200 rounded-md flex items-center justify-center text-[11px] font-semibold text-gray-700 shrink-0">1</div>
+                                <p className="text-xs text-gray-600 leading-snug">Get unlimited virtual accounts.</p>
                             </div>
-                            <div className="flex gap-4">
-                                <div className="w-6 h-6 bg-white/10 rounded-lg flex items-center justify-center text-xs font-black">2</div>
-                                <p className="text-xs text-indigo-100 font-medium leading-relaxed italic">"Withdraw to 100+ Banks."</p>
+                            <div className="flex items-center gap-3">
+                                <div className="w-6 h-6 bg-gray-100 border border-gray-200 rounded-md flex items-center justify-center text-[11px] font-semibold text-gray-700 shrink-0">2</div>
+                                <p className="text-xs text-gray-600 leading-snug">Withdraw to 100+ Banks.</p>
                             </div>
-                            <div className="flex gap-4">
-                                <div className="w-6 h-6 bg-white/10 rounded-lg flex items-center justify-center text-xs font-black">3</div>
-                                <p className="text-xs text-indigo-100 font-medium leading-relaxed italic">"Access REST API keys."</p>
+                            <div className="flex items-center gap-3">
+                                <div className="w-6 h-6 bg-gray-100 border border-gray-200 rounded-md flex items-center justify-center text-[11px] font-semibold text-gray-700 shrink-0">3</div>
+                                <p className="text-xs text-gray-600 leading-snug">Access REST API keys.</p>
                             </div>
                         </div>
                     </div>
