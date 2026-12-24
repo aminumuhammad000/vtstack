@@ -81,23 +81,117 @@ export const Profile: React.FC = () => {
         }
     };
 
-    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const compressImageToDataUrl = (file: File): Promise<string> =>
+        new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = () => reject(new Error('Failed to read image file'));
+            reader.onload = () => {
+                const img = new Image();
+                img.onerror = () => reject(new Error('Invalid image file'));
+                img.onload = () => {
+                    const maxSize = 320;
+                    let { width, height } = img;
+                    if (width > height && width > maxSize) {
+                        height = Math.round((height * maxSize) / width);
+                        width = maxSize;
+                    } else if (height > maxSize) {
+                        width = Math.round((width * maxSize) / height);
+                        height = maxSize;
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) {
+                        resolve(reader.result as string);
+                        return;
+                    }
+                    ctx.drawImage(img, 0, 0, width, height);
+                    const outType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+                    resolve(canvas.toDataURL(outType, 0.85));
+                };
+                img.src = reader.result as string;
+            };
+            reader.readAsDataURL(file);
+        });
+
+    const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
+        e.target.value = '';
         if (!file) return;
 
-        if (file.size > 2 * 1024 * 1024) {
-            setMessage({ type: 'error', text: 'Image must be less than 2MB' });
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+        if (!allowedTypes.includes(file.type.toLowerCase())) {
+            setMessage({ type: 'error', text: 'Please select a JPEG, PNG, WebP, or GIF image.' });
+            setTimeout(() => setMessage(null), 5000);
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            setMessage({ type: 'error', text: 'Image must be less than 5MB.' });
+            setTimeout(() => setMessage(null), 5000);
             return;
         }
 
         setIsUploadingImage(true);
-        const reader = new FileReader();
-        reader.onloadend = () => {
-            const base64String = reader.result as string;
-            setProfileData({ ...profileData, profilePicture: base64String });
+        setMessage(null);
+        try {
+            const compressedDataUrl = await compressImageToDataUrl(file);
+            let finalUrl = compressedDataUrl;
+
+            // Upload to storage if configured; fall back cleanly to compact data URL
+            try {
+                const uploadRes = await api.post('/kyc/upload', {
+                    file: compressedDataUrl,
+                    folder: 'avatars',
+                });
+                const uploadedUrl = uploadRes.data?.url || uploadRes.data?.data?.url;
+                if (typeof uploadedUrl === 'string' && uploadedUrl.startsWith('http')) {
+                    finalUrl = uploadedUrl;
+                }
+            } catch {
+                // Keep compressedDataUrl fallback
+            }
+
+            const saveRes = await api.put('/auth/profile', { profilePicture: finalUrl });
+            if (saveRes.data?.success && saveRes.data?.data) {
+                setProfileData(prev => ({ ...prev, profilePicture: finalUrl }));
+                updateUser(saveRes.data.data);
+                setMessage({ type: 'success', text: 'Profile icon updated successfully!' });
+            } else {
+                throw new Error('Failed to save profile icon');
+            }
+        } catch (error: any) {
+            console.error('Profile image upload error:', error);
+            setMessage({
+                type: 'error',
+                text: error.response?.data?.message || error.message || 'Failed to update profile icon'
+            });
+        } finally {
             setIsUploadingImage(false);
-        };
-        reader.readAsDataURL(file);
+            setTimeout(() => setMessage(null), 5000);
+        }
+    };
+
+    const handleRemoveImage = async () => {
+        setIsUploadingImage(true);
+        setMessage(null);
+        try {
+            const saveRes = await api.put('/auth/profile', { profilePicture: '' });
+            if (saveRes.data?.success && saveRes.data?.data) {
+                setProfileData(prev => ({ ...prev, profilePicture: '' }));
+                updateUser(saveRes.data.data);
+                setMessage({ type: 'success', text: 'Profile icon removed.' });
+            }
+        } catch (error: any) {
+            setMessage({
+                type: 'error',
+                text: error.response?.data?.message || 'Failed to remove profile icon'
+            });
+        } finally {
+            setIsUploadingImage(false);
+            setTimeout(() => setMessage(null), 5000);
+        }
     };
 
     const handleUpdatePassword = async (e: React.FormEvent) => {
@@ -170,7 +264,7 @@ export const Profile: React.FC = () => {
                     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
                         <div className="h-24 bg-gradient-to-r from-primary-400 to-primary-600"></div>
                         <div className="px-6 pb-8 text-center relative">
-                            <div className="w-24 h-24 bg-white rounded-full p-1 mx-auto -mt-12 mb-4 shadow-xl">
+                            <div className="relative w-24 h-24 bg-white rounded-full p-1 mx-auto -mt-12 mb-3 shadow-xl">
                                 <div className="w-full h-full bg-primary-50 rounded-full flex items-center justify-center text-3xl font-black text-primary-600 uppercase overflow-hidden">
                                     {profileData.profilePicture ? (
                                         <img src={profileData.profilePicture} alt="Profile" className="w-full h-full object-cover" />
@@ -179,16 +273,34 @@ export const Profile: React.FC = () => {
                                     )}
                                 </div>
                                 {isUploadingImage ? (
-                                    <div className="absolute inset-0 flex items-center justify-center bg-black/20 rounded-full">
+                                    <div className="absolute inset-1 flex items-center justify-center bg-black/40 rounded-full">
                                         <Loader2 size={24} className="animate-spin text-white" />
                                     </div>
-                                ) : isEditing && (
-                                    <label className="absolute bottom-1 right-1 bg-white p-2 rounded-full shadow-lg border border-gray-100 text-gray-500 hover:text-primary-600 transition-all transform hover:scale-110 cursor-pointer">
+                                ) : (
+                                    <label
+                                        title="Change profile icon"
+                                        aria-label="Change profile icon"
+                                        className="absolute bottom-0 right-0 bg-white p-2 rounded-full shadow-lg border border-gray-200 text-gray-600 hover:text-primary-600 hover:border-primary-300 transition-all transform hover:scale-110 cursor-pointer"
+                                    >
                                         <Camera size={14} />
-                                        <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                                        <input
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp,image/gif"
+                                            onChange={handleImageUpload}
+                                            className="hidden"
+                                        />
                                     </label>
                                 )}
                             </div>
+                            {profileData.profilePicture && !isUploadingImage && (
+                                <button
+                                    type="button"
+                                    onClick={handleRemoveImage}
+                                    className="text-xs font-semibold text-red-500 hover:text-red-600 hover:underline mb-3"
+                                >
+                                    Remove photo
+                                </button>
+                            )}
                             <h2 className="text-xl md:text-2xl font-black text-gray-900 tracking-tight">{user?.firstName} {user?.lastName}</h2>
                             <p className="text-sm text-gray-500 mb-6 font-medium">{user?.email}</p>
                             <div className="flex items-center justify-center gap-3">

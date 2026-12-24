@@ -168,7 +168,7 @@ export const Terms: React.FC = () => {
                         </p>
                         <ul className="space-y-1.5 text-sm sm:text-base">
                             <li><strong>Email:</strong> <a href="mailto:support@vtstack.ng" className="text-primary-600 font-semibold hover:underline">support@vtstack.ng</a></li>
-                            <li><strong>Phone / WhatsApp:</strong> <a href="tel:+2349100336631" className="text-primary-600 font-semibold hover:underline">+2349100336631</a> (<a href="https://wa.me/2349100336631" target="_blank" rel="noopener noreferrer" className="text-green-600 font-semibold hover:underline">WhatsApp</a>) / <a href="https://wa.me/2348024230597" target="_blank" rel="noopener noreferrer" className="text-primary-600 font-semibold hover:underline">08024230597</a></li>
+                            <li><strong>Phone / WhatsApp:</strong> <a href="tel:+2349100336631" className="text-primary-600 font-semibold hover:underline">+2349100336631</a> (<a href="https://wa.me/2349100336631" target="_blank" rel="noopener noreferrer" className="text-green-600 font-semibold hover:underline">WhatsApp</a>)</li>
                             <li><strong>Location:</strong> Lagos, Nigeria</li>
                         </ul>
                         <p className="mt-4 text-sm">

@@ -105,7 +105,7 @@ export default function NotFound() {
                     <div className="flex items-center gap-2 mt-0.5 text-[11px] font-semibold">
                       <a href="https://wa.me/2349100336631" target="_blank" rel="noopener noreferrer" className="text-green-600 hover:underline">WhatsApp</a>
                       <span className="text-slate-300">|</span>
-                      <a href="https://wa.me/2348024230597" target="_blank" rel="noopener noreferrer" className="text-slate-600 hover:text-green-700 hover:underline">08024230597</a>
+                      <a href="tel:+2349100336631" className="text-primary-600 hover:underline">Call</a>
                     </div>
                   </div>
                 </div>

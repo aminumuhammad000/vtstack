@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminApi, type Tenant } from '@/lib/api/adminClient';
 import toast from 'react-hot-toast';
@@ -10,7 +11,6 @@ import SearchBar from '@/components/admin/common/SearchBar';
 import FilterPanel, { type FilterConfig } from '@/components/admin/common/FilterPanel';
 import { exportToCSV } from '@/utils/exportUtils';
 import Badge from '@/components/admin/common/Badge';
-import TenantDetailModal from '@/components/admin/tenants/TenantDetailModal';
 
 const TenantsPage: React.FC = () => {
     const queryClient = useQueryClient();
@@ -473,45 +473,13 @@ const TenantsPage: React.FC = () => {
                                             {new Date(tenant.createdAt).toLocaleDateString()}
                                         </td>
                                         <td className="px-4 md:px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                            <div className="flex justify-end gap-3">
-                                                <button
-                                                    onClick={() => {
-                                                        setSelectedTenant(tenant);
-                                                        setShowDetails(true);
-                                                    }}
-                                                    className="text-primary-600 hover:text-primary-900"
+                                            <div className="flex justify-end">
+                                                <Link
+                                                    href={`/admin/tenants/${tenant._id}`}
+                                                    className="px-3.5 py-1.5 rounded-lg bg-primary-50 text-primary-700 hover:bg-primary-100 font-semibold text-xs transition-colors inline-flex items-center"
                                                 >
                                                     View
-                                                </button>
-                                                <button
-                                                    onClick={async () => {
-                                                        try {
-                                                            const loadingToast = toast.loading('Generating session...');
-                                                            const data = await adminApi.impersonateTenant(tenant._id);
-                                                            toast.dismiss(loadingToast);
-                                                            
-                                                            const appUrl = process.env.NEXT_PUBLIC_APP_URL || '';
-                                                            const userJson = encodeURIComponent(JSON.stringify(data.user));
-                                                            const impersonateUrl = `${appUrl}/login?token=${data.token}&user=${userJson}`;
-                                                            
-                                                            window.open(impersonateUrl, '_blank');
-                                                            toast.success('Session opened in new tab');
-                                                        } catch (error) {
-                                                            console.error('Failed to impersonate:', error);
-                                                            toast.error('Failed to generate impersonation session');
-                                                        }
-                                                    }}
-                                                    className="text-indigo-600 hover:text-indigo-900"
-                                                    title="Login as this user"
-                                                >
-                                                    Login
-                                                </button>
-                                                <button
-                                                    onClick={() => handleDeleteTenant(tenant._id)}
-                                                    className="text-red-600 hover:text-red-900"
-                                                >
-                                                    Delete
-                                                </button>
+                                                </Link>
                                             </div>
                                         </td>
                                     </tr>
@@ -535,19 +503,6 @@ const TenantsPage: React.FC = () => {
                     </div>
                 )}
             </div>
-
-            {/* Details Modal */}
-            {selectedTenant && (
-                <TenantDetailModal
-                    isOpen={showDetails}
-                    onClose={() => setShowDetails(false)}
-                    tenant={selectedTenant}
-                    onStatusChange={handleStatusChange}
-                    onKycStatusChange={handleKycStatusChange}
-                    onDelete={handleDeleteTenant}
-                    onSendMessage={() => setShowSendMessage(true)}
-                />
-            )}
 
             {/* Delete Confirmation Modal */}
             {

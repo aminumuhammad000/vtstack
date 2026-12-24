@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/services/api';
 import { Bell, ChevronDown, LogOut, Settings, User } from 'lucide-react';
@@ -14,8 +14,15 @@ interface TopbarProps {
 export const Topbar: React.FC<TopbarProps> = ({ onMenuClick }) => {
     const { user, logout } = useAuth();
     const router = useRouter();
+    const pathname = usePathname();
     const [showDropdown, setShowDropdown] = useState(false);
     const [unreadCount, setUnreadCount] = useState(0);
+    const [avatarFailed, setAvatarFailed] = useState(false);
+    const isNotificationsPage = pathname === '/app/notifications';
+
+    useEffect(() => {
+        setAvatarFailed(false);
+    }, [user?.profilePicture]);
 
     useEffect(() => {
         let isMounted = true;
@@ -30,8 +37,21 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick }) => {
             }
         };
         fetchUnread();
-        return () => { isMounted = false; };
-    }, []);
+
+        const handleUpdated = (event: Event) => {
+            const custom = event as CustomEvent<{ unreadCount?: number }>;
+            if (typeof custom.detail?.unreadCount === 'number') {
+                setUnreadCount(custom.detail.unreadCount);
+            } else {
+                fetchUnread();
+            }
+        };
+        window.addEventListener('notifications:updated', handleUpdated);
+        return () => {
+            isMounted = false;
+            window.removeEventListener('notifications:updated', handleUpdated);
+        };
+    }, [pathname]);
 
     const handleLogout = () => {
         logout();
@@ -68,12 +88,10 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick }) => {
                     aria-label="Notifications"
                 >
                     <Bell size={20} />
-                    {unreadCount > 0 ? (
+                    {unreadCount > 0 && !isNotificationsPage && (
                         <span className="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full border-2 border-white flex items-center justify-center animate-pulse">
                             {unreadCount > 9 ? '9+' : unreadCount}
                         </span>
-                    ) : (
-                        <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-primary-600 rounded-full border-2 border-white"></span>
                     )}
                 </Link>
 
@@ -86,9 +104,18 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick }) => {
                     >
                         {/* Avatar */}
                         <div className="w-8 h-8 lg:w-9 lg:h-9 bg-gray-100 rounded-full flex items-center justify-center overflow-hidden border border-gray-200">
-                            <div className="w-full h-full bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center text-white font-bold text-xs lg:text-sm">
-                                {getInitials()}
-                            </div>
+                            {user?.profilePicture && !avatarFailed ? (
+                                <img
+                                    src={user.profilePicture}
+                                    alt="Profile"
+                                    className="w-full h-full object-cover"
+                                    onError={() => setAvatarFailed(true)}
+                                />
+                            ) : (
+                                <div className="w-full h-full bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center text-white font-bold text-xs lg:text-sm">
+                                    {getInitials()}
+                                </div>
+                            )}
                         </div>
 
                         <ChevronDown
@@ -125,7 +152,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick }) => {
                                         <Bell size={16} />
                                         Notifications
                                     </div>
-                                    {unreadCount > 0 && (
+                                    {unreadCount > 0 && !isNotificationsPage && (
                                         <span className="px-1.5 py-0.5 text-[10px] bg-red-100 text-red-600 font-bold rounded-full">
                                             {unreadCount}
                                         </span>

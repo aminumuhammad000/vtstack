@@ -102,6 +102,26 @@ export async function PUT(req: NextRequest) {
       });
     }
 
+    if (Object.prototype.hasOwnProperty.call(safeUpdates, 'profilePicture')) {
+      const pic = safeUpdates.profilePicture;
+      if (pic === null || pic === '') {
+        safeUpdates.profilePicture = '' as any;
+      } else if (typeof pic === 'string') {
+        const trimmedPic = pic.trim();
+        const isSafeDataImage = /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(trimmedPic);
+        const isSafeUrl = trimmedPic.startsWith('https://') || trimmedPic.startsWith('http://') || trimmedPic.startsWith('/');
+        if ((!isSafeDataImage && !isSafeUrl) || trimmedPic.length > 3 * 1024 * 1024) {
+          return NextResponse.json(
+            { success: false, message: 'Invalid profile image. Please upload a JPEG, PNG, WebP, or GIF image.' },
+            { status: 400 }
+          );
+        }
+        safeUpdates.profilePicture = trimmedPic;
+      } else {
+        return NextResponse.json({ success: false, message: 'Invalid profile image value' }, { status: 400 });
+      }
+    }
+
     if (typeof safeUpdates.webhookUrl === 'string' && safeUpdates.webhookUrl.trim()) {
       const trimmedWebhook = safeUpdates.webhookUrl.trim();
       const urlCheck = await validateOutboundWebhookUrl(trimmedWebhook);

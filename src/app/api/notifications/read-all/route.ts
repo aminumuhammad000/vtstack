@@ -10,6 +10,13 @@ export async function POST(req: NextRequest) {
     }
 
     await db.notifications.markAllAsRead(user.id);
+    try {
+      const comms = await db.communications.findByUserId(user.id);
+      for (const comm of comms) {
+        const commId = comm.id || comm._id;
+        if (commId) await db.notifications.markAsRead(commId, user.id);
+      }
+    } catch {}
     return NextResponse.json({ success: true, message: 'All notifications marked as read' });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });

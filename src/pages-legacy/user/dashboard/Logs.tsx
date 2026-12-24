@@ -82,6 +82,8 @@ export const Logs: React.FC = () => {
     const [selectedLog, setSelectedLog] = useState<LogEntry | null>(null);
     const [isInspectOpen, setIsInspectOpen] = useState(false);
     const [isTestModalOpen, setIsTestModalOpen] = useState(false);
+    const [isClearModalOpen, setIsClearModalOpen] = useState(false);
+    const [isClearingLogs, setIsClearingLogs] = useState(false);
 
     // Test Webhook State
     const [testEvent, setTestEvent] = useState('virtual_account.credit');
@@ -191,15 +193,22 @@ export const Logs: React.FC = () => {
     };
 
     const handleClearLogs = async () => {
-        if (!window.confirm('Are you sure you want to clear your activity and webhook logs?')) return;
+        setIsClearingLogs(true);
         try {
             const res = await api.delete('/developer/logs');
             if (res.data?.success) {
                 toast.success('Logs cleared successfully');
-                fetchLogs();
+                setIsClearModalOpen(false);
+                setSelectedLog(null);
+                setIsInspectOpen(false);
+                await fetchLogs();
+            } else {
+                toast.error(res.data?.message || 'Failed to clear logs');
             }
         } catch (err: any) {
-            toast.error('Failed to clear logs');
+            toast.error(err.response?.data?.message || 'Failed to clear logs');
+        } finally {
+            setIsClearingLogs(false);
         }
     };
 
@@ -287,22 +296,13 @@ export const Logs: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Header Section */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <div className="flex items-center gap-2 mb-1">
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide uppercase bg-primary-100 text-primary-800">
-                            Developer Gateway
-                        </span>
-                        <span className="flex items-center gap-1 text-xs text-gray-500 font-medium">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                            Live Telemetry
-                        </span>
-                    </div>
-                    <h1 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">
-                        Logs & Webhooks
+                    <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+                        Logs &amp; Webhooks
                     </h1>
-                    <p className="text-sm text-gray-500 mt-1">
-                        Real-time inspection of webhook deliveries, incoming API requests, HTTP status codes, and IP tracking.
+                    <p className="text-sm text-gray-500 mt-0.5">
+                        Inspect webhook deliveries, HTTP responses, and API activity.
                     </p>
                 </div>
 
@@ -310,98 +310,104 @@ export const Logs: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2">
                     <button
                         onClick={() => setIsTestModalOpen(true)}
-                        className="px-4 py-2.5 bg-primary-600 hover:bg-primary-700 active:scale-95 text-white rounded-xl text-sm font-bold flex items-center gap-2 transition-all shadow-sm shadow-primary-200"
+                        className="px-4 py-2 bg-primary-600 hover:bg-primary-700 active:scale-95 text-white rounded-xl text-sm font-semibold flex items-center gap-2 transition-all shadow-sm"
                     >
-                        <Send size={15} /> Send Test Webhook
+                        <Send size={14} /> Send Test
                     </button>
 
                     <button
                         onClick={() => fetchLogs()}
                         disabled={isRefreshing}
-                        className="px-3.5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all shadow-sm active:scale-95 disabled:opacity-50"
+                        className="px-3 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium flex items-center gap-1.5 transition-all shadow-sm disabled:opacity-50"
                         title="Refresh Logs"
                     >
-                        <RefreshCw size={15} className={isRefreshing ? 'animate-spin text-primary-600' : ''} />
+                        <RefreshCw size={14} className={isRefreshing ? 'animate-spin text-primary-600' : ''} />
                         <span className="hidden sm:inline">Refresh</span>
                     </button>
 
                     <button
                         onClick={handleExportCSV}
-                        className="px-3.5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all shadow-sm active:scale-95"
+                        className="px-3 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium flex items-center gap-1.5 transition-all shadow-sm"
                         title="Export to CSV"
                     >
-                        <Download size={15} />
+                        <Download size={14} />
                         <span className="hidden sm:inline">Export</span>
                     </button>
 
                     <button
-                        onClick={handleClearLogs}
-                        className="p-2.5 bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-slate-500 rounded-xl transition-all shadow-sm"
-                        title="Clear logs"
+                        type="button"
+                        onClick={() => setIsClearModalOpen(true)}
+                        disabled={!logs.length && !(stats?.total)}
+                        className="px-3 py-2 bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 rounded-xl text-sm font-semibold flex items-center gap-1.5 transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                        title="Clear all logs"
                     >
-                        <Trash2 size={16} />
+                        <Trash2 size={14} />
+                        <span className="hidden sm:inline">Clear Logs</span>
                     </button>
                 </div>
             </div>
 
-            {/* Webhook Endpoint & Detected IP Banner */}
-            <div className="bg-gradient-to-r from-amber-500/10 via-primary-50/50 to-emerald-500/10 border border-primary-200/60 rounded-2xl p-5 shadow-sm">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div className="flex items-start sm:items-center gap-3">
-                        <div className="p-3 bg-white rounded-xl shadow-sm border border-primary-200 text-primary-600 shrink-0">
-                            <Globe size={22} />
+            {/* Compact Target Webhook Endpoint Bar */}
+            <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 text-primary-600 flex items-center justify-center shrink-0">
+                            <Globe size={16} />
                         </div>
-                        <div>
+                        <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-xs font-bold uppercase tracking-wider text-primary-900">
+                                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
                                     Target Webhook Endpoint
                                 </span>
                                 {stats?.webhookUrl ? (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-100 text-emerald-800">
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
                                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                                         Active
                                     </span>
                                 ) : (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-100 text-amber-800">
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
                                         Not Configured
                                     </span>
                                 )}
                             </div>
-                            <div className="mt-1 flex items-center gap-2 flex-wrap">
-                                <code className="text-xs sm:text-sm font-mono font-bold text-slate-800 bg-white/80 px-2.5 py-1 rounded-lg border border-slate-200 select-all break-all">
+                            <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                                <code className="text-xs font-mono text-slate-700 truncate select-all">
                                     {stats?.webhookUrl || 'No webhook URL configured yet'}
                                 </code>
                                 {stats?.webhookUrl && (
                                     <button
+                                        type="button"
                                         onClick={() => handleCopy(stats.webhookUrl, 'Webhook URL')}
-                                        className="p-1 hover:bg-white rounded text-slate-500 transition-colors"
+                                        className="p-1 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-700 transition-colors shrink-0"
                                         title="Copy URL"
                                     >
-                                        <Copy size={13} />
+                                        <Copy size={12} />
                                     </button>
                                 )}
                             </div>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3 sm:self-auto self-start pt-2 lg:pt-0 border-t lg:border-t-0 border-primary-100">
-                        <div className="bg-white/80 px-3.5 py-2 rounded-xl border border-slate-200 flex items-center gap-2">
-                            <span className="text-xs text-slate-500 font-medium">Your Request IP:</span>
-                            <span className="font-mono text-xs font-bold text-slate-900">
-                                {stats?.clientIp || '—'}
-                            </span>
-                            <button
-                                onClick={() => handleCopy(stats?.clientIp || '', 'IP Address')}
-                                className="p-1 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-700 transition-colors"
-                            >
-                                <Copy size={12} />
-                            </button>
-                        </div>
+                    <div className="flex items-center gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+                        {stats?.clientIp && (
+                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+                                <span className="text-slate-500 font-medium">IP:</span>
+                                <span className="font-mono font-semibold text-slate-800">{stats.clientIp}</span>
+                                <button
+                                    type="button"
+                                    onClick={() => handleCopy(stats.clientIp, 'IP Address')}
+                                    className="text-slate-400 hover:text-slate-700 transition-colors"
+                                    title="Copy IP"
+                                >
+                                    <Copy size={11} />
+                                </button>
+                            </div>
+                        )}
                         <Link
                             href="/app/developer"
-                            className="px-3 py-2 text-xs font-bold text-primary-700 bg-white hover:bg-primary-50 border border-primary-200 rounded-xl transition-colors flex items-center gap-1 shadow-sm whitespace-nowrap"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 border border-primary-200 transition-colors whitespace-nowrap"
                         >
-                            Settings <ArrowUpRight size={13} />
+                            Configure <ArrowUpRight size={13} />
                         </Link>
                     </div>
                 </div>
@@ -1066,6 +1072,65 @@ export const Logs: React.FC = () => {
                             >
                                 <Send size={14} className={isDispatchingTest ? 'animate-bounce' : ''} />
                                 {isDispatchingTest ? 'Dispatching...' : 'Dispatch Webhook'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Confirm Clear Logs Modal */}
+            {isClearModalOpen && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+                    onClick={() => !isClearingLogs && setIsClearModalOpen(false)}
+                >
+                    <div
+                        className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-100 overflow-hidden"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="p-6">
+                            <div className="flex items-start gap-4">
+                                <div className="w-11 h-11 rounded-xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                                    <Trash2 size={20} />
+                                </div>
+                                <div>
+                                    <h3 className="text-lg font-bold text-slate-900">Clear All Logs?</h3>
+                                    <p className="text-sm text-slate-500 mt-1 leading-relaxed">
+                                        This will permanently delete{' '}
+                                        <span className="font-semibold text-slate-700">
+                                            {stats?.total ?? logs.length}
+                                        </span>{' '}
+                                        activity and webhook log {(stats?.total ?? logs.length) === 1 ? 'entry' : 'entries'}. This action cannot be undone.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="flex items-center justify-end gap-2.5 px-6 py-4 bg-slate-50 border-t border-slate-100">
+                            <button
+                                type="button"
+                                onClick={() => setIsClearModalOpen(false)}
+                                disabled={isClearingLogs}
+                                className="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleClearLogs}
+                                disabled={isClearingLogs}
+                                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors shadow-sm disabled:opacity-60"
+                            >
+                                {isClearingLogs ? (
+                                    <>
+                                        <RefreshCw size={14} className="animate-spin" />
+                                        <span>Clearing...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Trash2 size={14} />
+                                        <span>Yes, Clear Logs</span>
+                                    </>
+                                )}
                             </button>
                         </div>
                     </div>

@@ -711,7 +711,7 @@ Common causes:
 ## 5. How do I contact official merchant support?
 You can reach our dedicated support desk directly:
 - Email Support: support@vtstack.ng
-- Phone and WhatsApp: +2349100336631 / 08024230597
+- Phone and WhatsApp: +2349100336631
 - Dashboard: Submit a ticket directly under Help and Support.
     `
   }

@@ -79,10 +79,6 @@ export const Contact: React.FC = () => {
                                                 <a href="https://wa.me/2349100336631" target="_blank" rel="noopener noreferrer" className="text-green-600 text-xs font-semibold hover:underline">WhatsApp</a>
                                                 <a href="tel:+2349100336631" className="text-primary-600 text-xs font-semibold hover:underline">Call</a>
                                             </div>
-                                            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
-                                                <a href="tel:+2348024230597" className="text-gray-600 hover:text-primary-600 transition-colors">08024230597</a>
-                                                <a href="https://wa.me/2348024230597" target="_blank" rel="noopener noreferrer" className="text-green-600 text-xs font-semibold hover:underline">WhatsApp</a>
-                                            </div>
                                         </div>
                                         <p className="text-gray-500 text-sm mt-1">Mon - Fri, 9am - 6pm</p>
                                     </div>

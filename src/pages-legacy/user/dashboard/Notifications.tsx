@@ -17,7 +17,8 @@ import {
     RefreshCw,
     ExternalLink,
     CheckCircle2,
-    Inbox
+    Inbox,
+    X
 } from 'lucide-react';
 
 interface NotificationItem {
@@ -37,6 +38,13 @@ export const Notifications: React.FC = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [isMarkingAll, setIsMarkingAll] = useState(false);
     const [filter, setFilter] = useState<'all' | 'unread' | 'transaction' | 'kyc' | 'announcement'>('all');
+    const [selectedNotification, setSelectedNotification] = useState<NotificationItem | null>(null);
+
+    const emitUnreadCount = (list: NotificationItem[]) => {
+        if (typeof window === 'undefined') return;
+        const count = list.filter(n => !n.isRead && !n.read).length;
+        window.dispatchEvent(new CustomEvent('notifications:updated', { detail: { unreadCount: count } }));
+    };
 
     useEffect(() => {
         fetchNotifications();
@@ -48,6 +56,7 @@ export const Notifications: React.FC = () => {
             const res = await api.get('/notifications');
             if (res.data?.success && Array.isArray(res.data?.data)) {
                 setNotifications(res.data.data);
+                emitUnreadCount(res.data.data);
             }
         } catch (error) {
             console.error('Failed to load notifications:', error);
@@ -60,7 +69,12 @@ export const Notifications: React.FC = () => {
         setIsMarkingAll(true);
         try {
             await api.post('/notifications', { action: 'read_all' });
-            setNotifications(prev => prev.map(n => ({ ...n, isRead: true, read: true })));
+            setNotifications(prev => {
+                const updated = prev.map(n => ({ ...n, isRead: true, read: true }));
+                emitUnreadCount(updated);
+                return updated;
+            });
+            setSelectedNotification(prev => (prev ? { ...prev, isRead: true, read: true } : null));
         } catch (error) {
             console.error('Failed to mark all as read:', error);
         } finally {
@@ -69,13 +83,28 @@ export const Notifications: React.FC = () => {
     };
 
     const handleMarkAsRead = async (id: string) => {
+        if (!id) return;
+        setNotifications(prev => {
+            const updated = prev.map(n => (n.id === id || n._id === id ? { ...n, isRead: true, read: true } : n));
+            emitUnreadCount(updated);
+            return updated;
+        });
+        setSelectedNotification(prev =>
+            prev && (prev.id === id || prev._id === id) ? { ...prev, isRead: true, read: true } : prev
+        );
         try {
             await api.post('/notifications', { id });
-            setNotifications(prev =>
-                prev.map(n => (n.id === id || n._id === id ? { ...n, isRead: true, read: true } : n))
-            );
         } catch (error) {
             console.error('Failed to mark notification as read:', error);
+        }
+    };
+
+    const handleOpenNotification = (notif: NotificationItem) => {
+        const id = notif.id || notif._id || '';
+        const isUnread = !notif.isRead && !notif.read;
+        setSelectedNotification({ ...notif, isRead: true, read: true });
+        if (isUnread && id) {
+            void handleMarkAsRead(id);
         }
     };
 
@@ -264,9 +293,18 @@ export const Notifications: React.FC = () => {
                         return (
                             <div
                                 key={notif.id || notif._id}
-                                className={`group p-4 sm:p-5 rounded-2xl border transition-all duration-200 ${
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => handleOpenNotification(notif)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        handleOpenNotification(notif);
+                                    }
+                                }}
+                                className={`group p-4 sm:p-5 rounded-2xl border transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary-500/40 ${
                                     isUnread
-                                        ? 'bg-blue-50/40 border-primary-200 shadow-sm'
+                                        ? 'bg-blue-50/40 border-primary-200 shadow-sm hover:bg-blue-50/70'
                                         : 'bg-white border-gray-100 hover:border-gray-200 hover:shadow-sm'
                                 }`}
                             >
@@ -287,7 +325,7 @@ export const Notifications: React.FC = () => {
                                             )}
                                         </div>
 
-                                        <p className="text-sm text-gray-600 whitespace-pre-wrap leading-relaxed mb-3">
+                                        <p className="text-sm text-gray-600 whitespace-pre-wrap leading-relaxed mb-3 line-clamp-2">
                                             {notif.message}
                                         </p>
 
@@ -297,9 +335,17 @@ export const Notifications: React.FC = () => {
                                                 {formatTimeAgo(notif.createdAt)}
                                             </span>
 
+                                            <span className="text-primary-600 font-semibold group-hover:underline">
+                                                View details
+                                            </span>
+
                                             {notif.link && (
                                                 <Link
                                                     href={notif.link}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        if (isUnread) void handleMarkAsRead(notif.id || notif._id || '');
+                                                    }}
                                                     className="flex items-center gap-1 text-primary-600 hover:text-primary-700 font-semibold transition"
                                                 >
                                                     <span>Open page</span>
@@ -309,7 +355,11 @@ export const Notifications: React.FC = () => {
 
                                             {isUnread && (
                                                 <button
-                                                    onClick={() => handleMarkAsRead(notif.id || notif._id || '')}
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        void handleMarkAsRead(notif.id || notif._id || '');
+                                                    }}
                                                     className="ml-auto text-primary-600 hover:text-primary-700 font-semibold hover:underline flex items-center gap-1"
                                                 >
                                                     <CheckCircle2 size={13} />
@@ -322,6 +372,79 @@ export const Notifications: React.FC = () => {
                             </div>
                         );
                     })}
+                </div>
+            )}
+
+            {/* Notification Detail Modal */}
+            {selectedNotification && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+                    onClick={() => setSelectedNotification(null)}
+                >
+                    <div
+                        className="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-gray-100 overflow-hidden"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-start justify-between gap-4 p-6 border-b border-gray-100">
+                            <div className="flex items-start gap-3 min-w-0">
+                                <div className={`p-2.5 rounded-xl border flex-shrink-0 ${getTypeBg(selectedNotification.type)}`}>
+                                    {getTypeIcon(selectedNotification.type)}
+                                </div>
+                                <div className="min-w-0">
+                                    <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-primary-600 mb-1">
+                                        {selectedNotification.type || 'Notification'}
+                                    </span>
+                                    <h2 className="text-lg font-bold text-gray-900 break-words">
+                                        {selectedNotification.title}
+                                    </h2>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setSelectedNotification(null)}
+                                className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition flex-shrink-0"
+                                aria-label="Close notification details"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <div className="p-6 space-y-4">
+                            <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed break-words">
+                                {selectedNotification.message}
+                            </p>
+                            <div className="flex items-center justify-between text-xs text-gray-500 pt-3 border-t border-gray-100">
+                                <span className="flex items-center gap-1.5">
+                                    <Clock size={13} />
+                                    {new Date(selectedNotification.createdAt).toLocaleString()}
+                                </span>
+                                <span className="flex items-center gap-1 text-emerald-600 font-semibold">
+                                    <CheckCircle2 size={13} />
+                                    Read
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2 px-6 py-4 bg-gray-50 border-t border-gray-100">
+                            {selectedNotification.link && (
+                                <Link
+                                    href={selectedNotification.link}
+                                    onClick={() => setSelectedNotification(null)}
+                                    className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold rounded-xl flex items-center gap-1.5 transition"
+                                >
+                                    <span>Open page</span>
+                                    <ExternalLink size={14} />
+                                </Link>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => setSelectedNotification(null)}
+                                className="px-4 py-2 bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 text-sm font-semibold rounded-xl transition"
+                            >
+                                Close
+                            </button>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>

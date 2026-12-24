@@ -58,21 +58,23 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // 5. Sync any communications sent from admin to this user
+    // 5. Sync any communications sent from admin to this user (respecting read state)
     try {
       const comms = await db.communications.findByUserId(user.id);
       for (const comm of comms) {
-        const alreadyIn = notifications.some((n: any) => n.id === comm.id || n.id === comm._id || (n.title === comm.subject && n.type === 'announcement'));
+        const commId = comm.id || comm._id;
+        const alreadyIn = notifications.some((n: any) => n.id === commId || n.id === comm._id || (n.title === comm.subject && n.type === 'announcement'));
         if (!alreadyIn && comm.subject) {
+          const isRead = db.notifications.isMarkedRead(commId, user.id);
           notifications.push({
-            id: comm.id || comm._id,
-            _id: comm.id || comm._id,
+            id: commId,
+            _id: commId,
             userId: user.id,
             title: comm.subject,
             message: comm.message,
             type: 'announcement',
-            isRead: false,
-            read: false,
+            isRead,
+            read: isRead,
             link: '/app/help',
             createdAt: comm.createdAt,
           });
@@ -146,6 +148,13 @@ export async function POST(req: NextRequest) {
 
     if (action === 'read_all' || action === 'mark_all_read') {
       await db.notifications.markAllAsRead(user.id);
+      try {
+        const comms = await db.communications.findByUserId(user.id);
+        for (const comm of comms) {
+          const commId = comm.id || comm._id;
+          if (commId) await db.notifications.markAsRead(commId, user.id);
+        }
+      } catch {}
       return NextResponse.json({ success: true, message: 'All notifications marked as read' });
     }
 

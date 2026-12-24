@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import api from '@/services/api';
+import toast from 'react-hot-toast';
 import {
     CheckCircle2,
     AlertCircle,
@@ -210,12 +211,16 @@ export const Payout: React.FC = () => {
                 accountName: recipientName
             });
             await fetchSavedAccount();
-            setTransferSuccess('Account details saved successfully!');
+            const successMsg = 'Account details saved successfully!';
+            setTransferSuccess(successMsg);
+            toast.success(successMsg);
             setShowSavedAccount(true);
             setTimeout(() => setTransferSuccess(''), 3000);
         } catch (error: any) {
             console.error('Error saving bank details:', error);
-            setTransferError(error.response?.data?.message || 'Failed to save account details');
+            const errMsg = error.response?.data?.message || 'Failed to save account details';
+            setTransferError(errMsg);
+            toast.error(errMsg);
         } finally {
             setIsSavingAccount(false);
         }
@@ -260,12 +265,16 @@ export const Payout: React.FC = () => {
                     if (response.data.success && response.data.data.accountName) {
                         setRecipientName(response.data.data.accountName);
                         setVerificationError('');
+                        toast.success(`Verified: ${response.data.data.accountName}`, { id: 'account-verify' });
                     } else {
                         setVerificationError('Could not verify account');
+                        toast.error('Could not verify account', { id: 'account-verify' });
                     }
                 } catch (error: any) {
                     console.error('Account verification error:', error);
-                    setVerificationError(error.response?.data?.message || 'Failed to verify account');
+                    const errMsg = error.response?.data?.message || 'Failed to verify account';
+                    setVerificationError(errMsg);
+                    toast.error(errMsg, { id: 'account-verify' });
                     setRecipientName('');
                 } finally {
                     setIsVerifying(false);
@@ -289,6 +298,17 @@ export const Payout: React.FC = () => {
         return () => clearTimeout(timer);
     }, [transferData.accountNumber, transferData.bankCode]);
 
+    const showWarningToast = (msg: string, id?: string) => {
+        toast(msg, {
+            id,
+            icon: '⚠️',
+            style: {
+                background: '#92400e',
+                color: '#fffbeb',
+            },
+        });
+    };
+
     const handleTransferChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
 
@@ -301,7 +321,9 @@ export const Payout: React.FC = () => {
             const amount = parseFloat(value);
             const MAX_LIMIT = 299999;
             if (amount > MAX_LIMIT) {
-                setTransferError(`Maximum payout limit exceeded: ₦${MAX_LIMIT.toLocaleString()}. Please reduce amount or upgrade to Tier 3.`);
+                const msg = `Maximum payout limit exceeded: ₦${MAX_LIMIT.toLocaleString()}. Please reduce amount or upgrade to Tier 3.`;
+                setTransferError(msg);
+                showWarningToast(msg, 'max-limit-warning');
             } else {
                 setTransferError('');
             }
@@ -316,24 +338,32 @@ export const Payout: React.FC = () => {
         // Basic validation
         const amount = parseFloat(transferData.amount);
         if (!amount || amount <= 0) {
-            setTransferError('Please enter a valid amount');
+            const msg = 'Please enter a valid amount';
+            setTransferError(msg);
+            showWarningToast(msg, 'invalid-amount');
             return;
         }
 
         if (!transferData.accountNumber || !transferData.bankCode) {
-            setTransferError('Please provide account details');
+            const msg = 'Please provide account details';
+            setTransferError(msg);
+            showWarningToast(msg, 'missing-account');
             return;
         }
 
         if (!recipientName) {
-            setTransferError('Please wait for account verification');
+            const msg = 'Please wait for account verification';
+            setTransferError(msg);
+            showWarningToast(msg, 'pending-verify');
             return;
         }
 
         // Minimum amount check
         const minAmount = fees?.minAmount || 1000;
         if (amount < minAmount) {
-            setTransferError(`Minimum withdrawal amount is ₦${minAmount.toLocaleString()}`);
+            const msg = `Minimum withdrawal amount is ₦${minAmount.toLocaleString()}`;
+            setTransferError(msg);
+            showWarningToast(msg, 'min-withdrawal');
             return;
         }
 
@@ -342,17 +372,22 @@ export const Payout: React.FC = () => {
 
         const availableBal = wallet?.availableBalanceNaira ?? wallet?.balance ?? 0;
         if (totalDeducted > availableBal) {
-            setTransferError(`Insufficient balance. Total required: ₦${totalDeducted.toLocaleString()}`);
+            const msg = `Insufficient balance. Total required: ₦${totalDeducted.toLocaleString()}`;
+            setTransferError(msg);
+            toast.error(msg, { id: 'insufficient-balance' });
             return;
         }
 
         // Maximum payout limit check
         const MAX_PAYOUT_LIMIT = 299999;
         if (amount > MAX_PAYOUT_LIMIT) {
-            setTransferError(`Maximum payout limit is ₦${MAX_PAYOUT_LIMIT.toLocaleString()}. even if it is 300000.`);
+            const msg = `Maximum payout limit is ₦${MAX_PAYOUT_LIMIT.toLocaleString()}.`;
+            setTransferError(msg);
+            showWarningToast(msg, 'max-payout-limit');
             return;
         }
 
+        setTransferError('');
         // Show confirmation modal
         setShowConfirmation(true);
     };
@@ -385,6 +420,7 @@ export const Payout: React.FC = () => {
 
             setTransferResult(response.data.data);
             setShowSuccessModal(true);
+            toast.success(response.data?.message || 'Payout initiated successfully!');
             setTransferData(prev => ({ ...prev, amount: '', narration: '' }));
             setPin('');
             setShowConfirmation(false);
@@ -392,7 +428,9 @@ export const Payout: React.FC = () => {
             fetchPayoutHistory();
         } catch (err: any) {
             console.error('Transfer error:', err);
-            setTransferError(err.response?.data?.message || 'Withdrawal failed');
+            const errMsg = err.response?.data?.message || 'Withdrawal failed';
+            setTransferError(errMsg);
+            toast.error(errMsg);
             setShowConfirmation(false);
         } finally {
             setIsTransferLoading(false);

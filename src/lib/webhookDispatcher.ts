@@ -1,7 +1,6 @@
 import db from '@/lib/db';
 import crypto from 'crypto';
 import { NextRequest } from 'next/server';
-import { sendWebhookNotConfiguredEmail, sendWebhookDeliveryFailedEmail } from '@/lib/email/resend';
 import { validateOutboundWebhookUrl } from '@/lib/security/urlValidation';
 
 /**
@@ -105,32 +104,28 @@ export async function dispatchWebhook(options: DispatchOptions) {
       errorMessage: errorMsg,
     });
 
-    // 2. In-App Notification
+    // 2. Detailed In-App Notification (no email sent for webhook issues)
     try {
+      const details = [
+        `Event: ${event}`,
+        `Reference: ${reference}`,
+        ...(amount > 0 ? [`Amount: ₦${amount.toLocaleString()}`] : []),
+        ...(accountNumber ? [`Virtual Account: ${accountNumber}`] : []),
+        `Reason: ${errorMsg}`,
+      ].join('\n');
+
       await db.notifications.create({
         userId,
-        title: 'Webhook Delivery Failed: URL Not Configured',
-        message: `Transaction of ₦${amount.toLocaleString()} (Ref: ${reference}) was successful, but the automated webhook notification for "${event}" could not be dispatched because your Webhook URL is not configured. Configure it in Developer settings to receive automated events.`,
+        title: !targetUrl
+          ? 'Webhook Delivery Failed: URL Not Configured'
+          : 'Webhook Delivery Failed: Notifications Deactivated',
+        message: `Webhook notification could not be sent.\n\n${details}\n\nPlease review your settings in Developer Settings and check Webhook Logs for details.`,
         type: 'transaction',
-        link: '/app/developer',
+        link: '/app/logs',
         isRead: false,
       });
     } catch (notifErr) {
       console.error('[WebhookDispatcher] Failed to create in-app notification:', notifErr);
-    }
-
-    // 3. Email Alert
-    if (user?.email) {
-      sendWebhookNotConfiguredEmail({
-        email: user.email,
-        name: user.fullName || user.firstName || 'Merchant',
-        reference,
-        amount,
-        event,
-        accountNumber,
-      }).catch(emailErr => {
-        console.error('[WebhookDispatcher] Failed to send webhook alert email:', emailErr);
-      });
     }
 
     return logItem;
@@ -141,7 +136,7 @@ export async function dispatchWebhook(options: DispatchOptions) {
   if (!urlCheck.valid) {
     const errorMsg = `Blocked unsafe webhook URL: ${urlCheck.reason || 'Disallowed target'}`;
     console.warn(`[WebhookDispatcher] ${errorMsg} (user=${userId}, event=${event})`);
-    return db.logs.create({
+    const blockedLog = await db.logs.create({
       userId,
       type: 'webhook',
       event,
@@ -159,6 +154,21 @@ export async function dispatchWebhook(options: DispatchOptions) {
       responseBody: errorMsg,
       errorMessage: errorMsg,
     });
+
+    try {
+      await db.notifications.create({
+        userId,
+        title: 'Webhook Delivery Blocked: Invalid Endpoint URL',
+        message: `Webhook notification could not be sent.\n\nEvent: ${event}\nReference: ${reference}\nTarget URL: ${targetUrl}\nReason: ${errorMsg}\n\nUpdate your Webhook URL in Developer Settings and check Webhook Logs for details.`,
+        type: 'transaction',
+        link: '/app/logs',
+        isRead: false,
+      });
+    } catch (notifErr) {
+      console.error('[WebhookDispatcher] Failed to create in-app blocked-URL notification:', notifErr);
+    }
+
+    return blockedLog;
   }
 
   const startTime = Date.now();
@@ -225,37 +235,34 @@ export async function dispatchWebhook(options: DispatchOptions) {
     errorMessage,
   });
 
-  // If delivery failed (non-2xx or connection refused / timeout), notify user
+  // If delivery failed (non-2xx or connection refused / timeout), send detailed in-app notification only (no email)
   if (status === 'failed') {
     console.warn(`[WebhookDispatcher] ❌ Delivery to ${targetUrl} failed with HTTP ${statusCode}: ${errorMessage}`);
 
-    // In-app notification
     try {
+      const responseSnippet = responseBody
+        ? responseBody.replace(/\s+/g, ' ').trim().slice(0, 300)
+        : '';
+      const details = [
+        `Event: ${event}`,
+        `Reference: ${reference}`,
+        `Target URL: ${targetUrl}`,
+        `Attempt: #${attempt}`,
+        `Status: ${statusCode ? `HTTP ${statusCode}` : 'Connection Failed'}`,
+        `Error: ${errorMessage || 'Endpoint did not respond successfully'}`,
+        ...(responseSnippet ? [`Response: ${responseSnippet}`] : []),
+      ].join('\n');
+
       await db.notifications.create({
         userId,
         title: 'Webhook Delivery Failed',
-        message: `Delivery of webhook "${event}" for transaction (Ref: ${reference}) to ${targetUrl} failed with status: ${statusCode || 'Error'} (${errorMessage || 'Failed'}).`,
+        message: `Webhook delivery failed for your endpoint.\n\n${details}\n\nOpen Webhook Logs to inspect the full payload and retry delivery.`,
         type: 'transaction',
         link: '/app/logs',
         isRead: false,
       });
     } catch (notifErr) {
       console.error('[WebhookDispatcher] Failed to create in-app failure notification:', notifErr);
-    }
-
-    // Email Alert
-    if (user?.email) {
-      sendWebhookDeliveryFailedEmail({
-        email: user.email,
-        name: user.fullName || user.firstName || 'Merchant',
-        reference,
-        event,
-        targetUrl,
-        statusCode,
-        errorMessage: errorMessage || 'Endpoint did not respond successfully',
-      }).catch(emailErr => {
-        console.error('[WebhookDispatcher] Failed to send delivery failed email:', emailErr);
-      });
     }
   }
 

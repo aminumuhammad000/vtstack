@@ -354,15 +354,6 @@ export default function BlogPostPage() {
                 <Phone size={14} />
                 <span>Call: +2349100336631</span>
               </a>
-              <a 
-                href="https://wa.me/2348024230597" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="px-5 py-2.5 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-2 border border-white/10"
-              >
-                <Phone size={14} />
-                <span>WhatsApp: 08024230597</span>
-              </a>
             </div>
           </div>
         </div>

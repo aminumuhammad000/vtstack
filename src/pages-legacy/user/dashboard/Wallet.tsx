@@ -120,53 +120,56 @@ export const Wallet: React.FC = () => {
                 <VerificationAlert />
             ) : (
                 <>
-                    {/* Main Balance Card - Primary Gold Theme */}
-                    <div className="bg-primary-500 rounded-3xl p-6 md:p-8 text-white shadow-xl shadow-primary-200 relative overflow-hidden">
-                        {/* Background Pattern */}
-                        <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
-                        <div className="absolute bottom-0 left-0 w-64 h-64 bg-black/5 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2 pointer-events-none"></div>
+                    {/* Main Balance Card - Compact & Aligned */}
+                    <div className="bg-primary-500 rounded-2xl px-5 py-4 md:px-6 md:py-5 text-white shadow-lg shadow-primary-200/70 relative overflow-hidden">
+                        {/* Subtle Background Glow */}
+                        <div className="absolute top-0 right-0 w-48 h-48 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none"></div>
+                        <div className="absolute bottom-0 left-0 w-40 h-40 bg-black/5 rounded-full blur-2xl translate-y-1/2 -translate-x-1/3 pointer-events-none"></div>
 
-                        <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
-                            <div className="space-y-2 w-full md:w-auto">
-                                <div className="flex items-center gap-2 text-primary-100">
-                                    <WalletIcon className="w-5 h-5" />
-                                    <span className="font-medium text-sm tracking-wide uppercase">Total Balance</span>
+                        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div className="space-y-0.5 min-w-0">
+                                <div className="flex items-center gap-1.5 text-primary-100">
+                                    <WalletIcon className="w-4 h-4 shrink-0" />
+                                    <span className="font-semibold text-[11px] tracking-wider uppercase">Total Balance</span>
                                 </div>
-                                <h2 className={`font-extrabold tracking-tight break-all md:break-normal ${(wallet?.balanceNaira || 0).toString().length > 10
-                                    ? 'text-3xl md:text-4xl'
-                                    : 'text-4xl md:text-5xl'
-                                    }`}>
+                                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight tabular-nums break-words">
                                     {formatCurrency(wallet?.balanceNaira || 0)}
                                 </h2>
                             </div>
 
                             {/* Balance Breakdown Pills */}
-                            <div className="flex flex-wrap gap-3">
-                                {/* Cleared Balance - High Visibility (White) */}
-                                <div className="px-5 py-3 bg-white rounded-2xl shadow-sm flex flex-col items-start min-w-[120px]">
-                                    <div className="flex items-center gap-1.5 mb-1">
-                                        <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                                        <span className="text-gray-500 text-xs font-bold uppercase tracking-wider">Cleared</span>
+                            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2.5 w-full md:w-auto shrink-0">
+                                {/* Cleared Balance */}
+                                <div className="px-3.5 py-2 bg-white rounded-xl shadow-sm flex flex-col justify-center min-w-[110px]">
+                                    <div className="flex items-center gap-1.5 mb-0.5">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-green-500 shrink-0"></span>
+                                        <span className="text-gray-500 text-[10px] font-bold uppercase tracking-wider">Cleared</span>
                                     </div>
-                                    <span className="font-extrabold text-2xl text-gray-900 tracking-tight">{formatCompactCurrency(wallet?.clearedBalanceNaira || 0)}</span>
+                                    <span className="font-bold text-base sm:text-lg text-gray-900 tracking-tight leading-tight tabular-nums">
+                                        {formatCompactCurrency(wallet?.clearedBalanceNaira || 0)}
+                                    </span>
                                 </div>
 
-                                {/* Locked Balance - Distinct (Darker/Contrast) */}
-                                <div className="px-5 py-3 bg-primary-800/40 backdrop-blur-md rounded-2xl border border-primary-400/30 flex flex-col items-start min-w-[120px]">
-                                    <div className="flex items-center gap-1.5 mb-1">
-                                        <Lock className="w-3 h-3 text-primary-200" />
-                                        <span className="text-primary-100 text-xs font-bold uppercase tracking-wider">Locked</span>
+                                {/* Locked Balance */}
+                                <div className="px-3.5 py-2 bg-primary-800/35 backdrop-blur-md rounded-xl border border-primary-300/30 flex flex-col justify-center min-w-[110px]">
+                                    <div className="flex items-center gap-1.5 mb-0.5">
+                                        <Lock className="w-3 h-3 text-primary-100 shrink-0" />
+                                        <span className="text-primary-100 text-[10px] font-bold uppercase tracking-wider">Locked</span>
                                     </div>
-                                    <span className="font-extrabold text-2xl text-white tracking-tight">{formatCompactCurrency(wallet?.lockedBalanceNaira || 0)}</span>
+                                    <span className="font-bold text-base sm:text-lg text-white tracking-tight leading-tight tabular-nums">
+                                        {formatCompactCurrency(wallet?.lockedBalanceNaira || 0)}
+                                    </span>
                                 </div>
 
                                 {pendingBalance > 0 && (
-                                    <div className="px-5 py-3 bg-yellow-400/90 text-yellow-900 rounded-2xl shadow-sm flex flex-col items-start min-w-[120px]">
-                                        <div className="flex items-center gap-1.5 mb-1">
-                                            <Clock className="w-3 h-3 text-yellow-800" />
-                                            <span className="text-yellow-900/80 text-xs font-bold uppercase tracking-wider">Pending</span>
+                                    <div className="col-span-2 sm:col-span-1 px-3.5 py-2 bg-yellow-400/90 text-yellow-900 rounded-xl shadow-sm flex flex-col justify-center min-w-[110px]">
+                                        <div className="flex items-center gap-1.5 mb-0.5">
+                                            <Clock className="w-3 h-3 text-yellow-800 shrink-0" />
+                                            <span className="text-yellow-900/80 text-[10px] font-bold uppercase tracking-wider">Pending</span>
                                         </div>
-                                        <span className="font-extrabold text-2xl text-yellow-950 tracking-tight">{formatCompactCurrency(pendingBalance)}</span>
+                                        <span className="font-bold text-base sm:text-lg text-yellow-950 tracking-tight leading-tight tabular-nums">
+                                            {formatCompactCurrency(pendingBalance)}
+                                        </span>
                                     </div>
                                 )}
                             </div>

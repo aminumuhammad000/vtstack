@@ -1410,6 +1410,11 @@ export const db = {
 
   // User Notifications
   notifications: {
+    isMarkedRead(id: string, userId: string): boolean {
+      const readSet = store.userReadNotificationIds.get(userId);
+      return Boolean(readSet && id && readSet.has(id));
+    },
+
     async findByUserId(userId: string) {
       let readSet = store.userReadNotificationIds.get(userId);
       if (!readSet) {
@@ -1417,12 +1422,12 @@ export const db = {
         store.userReadNotificationIds.set(userId, readSet);
       }
 
-      if (isSupabaseConfigured()) {
+      if (isSupabaseConfigured() && /^[0-9a-f-]{36}$/i.test(userId)) {
         try {
           const { data, error } = await supabaseAdmin
             .from('notifications')
             .select('*')
-            .or(`user_id.eq.${userId},user_id.is.null,user_id.eq.all`)
+            .or(`user_id.eq.${userId},user_id.is.null`)
             .order('created_at', { ascending: false });
 
           if (data && !error && data.length > 0) {
@@ -1471,7 +1476,7 @@ export const db = {
 
       if (isSupabaseConfigured()) {
         try {
-          await supabaseAdmin.from('notifications').insert({
+          const { error } = await supabaseAdmin.from('notifications').insert({
             id,
             user_id: item.userId,
             title: item.title,
@@ -1481,6 +1486,18 @@ export const db = {
             link: item.link,
             created_at: item.createdAt,
           });
+          if (error) {
+            // Retry without optional `link` column if schema doesn't include it
+            await supabaseAdmin.from('notifications').insert({
+              id,
+              user_id: item.userId,
+              title: item.title,
+              message: item.message,
+              type: item.type,
+              is_read: item.isRead,
+              created_at: item.createdAt,
+            });
+          }
         } catch (e: any) {
           // fallback to memory
         }
@@ -1498,13 +1515,17 @@ export const db = {
       }
       readSet.add(id);
 
-      if (isSupabaseConfigured()) {
+      if (isSupabaseConfigured() && /^[0-9a-f-]{36}$/i.test(id) && /^[0-9a-f-]{36}$/i.test(userId)) {
         try {
-          await supabaseAdmin.from('notifications').update({ is_read: true }).eq('id', id);
+          await supabaseAdmin
+            .from('notifications')
+            .update({ is_read: true })
+            .eq('id', id)
+            .or(`user_id.eq.${userId},user_id.is.null`);
         } catch (e: any) {}
       }
 
-      const item = store.userNotifications.find((n: any) => (n.id === id || n._id === id));
+      const item = store.userNotifications.find((n: any) => (n.id === id || n._id === id) && (!n.userId || n.userId === 'all' || n.userId === userId));
       if (item) {
         item.isRead = true;
         item.read = true;
@@ -1527,9 +1548,12 @@ export const db = {
         }
       });
 
-      if (isSupabaseConfigured()) {
+      if (isSupabaseConfigured() && /^[0-9a-f-]{36}$/i.test(userId)) {
         try {
-          await supabaseAdmin.from('notifications').update({ is_read: true }).or(`user_id.eq.${userId},user_id.is.null,user_id.eq.all`);
+          await supabaseAdmin
+            .from('notifications')
+            .update({ is_read: true })
+            .or(`user_id.eq.${userId},user_id.is.null`);
         } catch (e: any) {}
       }
 

@@ -37,8 +37,8 @@ export const Footer: React.FC = () => {
                     <div>
                         <h4 className="font-bold text-white mb-6">Company</h4>
                         <ul className="space-y-4 text-sm text-gray-400">
-                            <li><Link href="/about" className="hover:text-primary-500 transition-colors">About</Link></li>
-                            <li><Link href="/contact" className="hover:text-primary-500 transition-colors">Contact</Link></li>
+                            <li><a href="/#about" className="hover:text-primary-500 transition-colors">About</a></li>
+                            <li><a href="/#contact" className="hover:text-primary-500 transition-colors">Contact</a></li>
                             <li><Link href="/terms" className="hover:text-primary-500 transition-colors">Terms of Service</Link></li>
                             <li><Link href="/privacy" className="hover:text-primary-500 transition-colors text-sm">Privacy Policy</Link></li>
                         </ul>

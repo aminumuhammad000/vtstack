@@ -100,7 +100,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const updateUser = (updatedUser: User) => {
         if (typeof window !== 'undefined') {
-            localStorage.setItem('user', JSON.stringify(updatedUser));
+            try {
+                localStorage.setItem('user', JSON.stringify(updatedUser));
+            } catch {
+                // Ignore storage quota errors; backend DB remains source of truth
+            }
         }
         setUser(updatedUser);
     };

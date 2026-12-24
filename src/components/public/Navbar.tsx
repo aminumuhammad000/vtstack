@@ -25,13 +25,28 @@ export const Navbar: React.FC<NavbarProps> = ({ transparent = false }) => {
     const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
 
     const navLinks = [
-        { name: 'About', href: '/about' },
+        { name: 'About', href: '/#about' },
         { name: 'Features', href: '/#features' },
         { name: 'Pricing', href: '/#pricing' },
         { name: 'Guides & Blog', href: '/blog' },
         { name: 'Developers', href: '/#developers' },
-        { name: 'Contact', href: '/contact' },
+        { name: 'Contact', href: '/#contact' },
     ];
+
+    const handleHashClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+        if (pathname === '/' && href.startsWith('/#')) {
+            const targetId = href.slice(2);
+            const el = document.getElementById(targetId);
+            if (el) {
+                e.preventDefault();
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                window.history.replaceState(null, '', `/#${targetId}`);
+                setIsMenuOpen(false);
+            }
+        } else {
+            setIsMenuOpen(false);
+        }
+    };
 
     const isTransparent = transparent && !isScrolled;
 
@@ -50,6 +65,7 @@ export const Navbar: React.FC<NavbarProps> = ({ transparent = false }) => {
                                 <a 
                                     key={link.name} 
                                     href={link.href} 
+                                    onClick={(e) => handleHashClick(e, link.href)}
                                     className="text-sm font-medium text-gray-600 hover:text-primary-600 transition-colors"
                                 >
                                     {link.name}
@@ -93,7 +109,7 @@ export const Navbar: React.FC<NavbarProps> = ({ transparent = false }) => {
                                     key={link.name} 
                                     href={link.href} 
                                     className="text-base font-medium text-gray-600 hover:text-primary-600 py-2" 
-                                    onClick={() => setIsMenuOpen(false)}
+                                    onClick={(e) => handleHashClick(e, link.href)}
                                 >
                                     {link.name}
                                 </a>

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import api from '@/services/api';
-import { Send, MessageSquare, CheckCircle2, AlertCircle, History, Clock, CheckCircle, HelpCircle, Mail, Phone } from 'lucide-react';
+import { Send, MessageSquare, CheckCircle2, AlertCircle, History, Clock, CheckCircle, HelpCircle, Mail, Phone, RefreshCw } from 'lucide-react';
 
 interface HelpMessage {
     _id: string;
@@ -69,11 +69,11 @@ export const Help: React.FC = () => {
     const getStatusBadge = (status: string) => {
         switch (status) {
             case 'resolved':
-                return <span className="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700"><CheckCircle size={12} /> Resolved</span>;
+                return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-green-100 text-green-700 whitespace-nowrap shrink-0"><CheckCircle size={12} /> Resolved</span>;
             case 'in_progress':
-                return <span className="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700"><Clock size={12} /> In Progress</span>;
+                return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700 whitespace-nowrap shrink-0"><Clock size={12} /> In Progress</span>;
             default:
-                return <span className="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-700"><Clock size={12} /> Pending</span>;
+                return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-gray-100 text-gray-700 whitespace-nowrap shrink-0"><Clock size={12} /> Pending</span>;
         }
     };
 
@@ -87,7 +87,7 @@ export const Help: React.FC = () => {
                         Have a question or run into an issue? Send us a message and we'll help you out.
                     </p>
                 </div>
-                <div className="p-3 bg-white rounded-xl text-primary-600 shadow-sm border border-gray-100">
+                <div className="p-3 bg-white rounded-xl text-primary-600 shadow-sm border border-gray-100 self-start md:self-center shrink-0 w-fit">
                     <HelpCircle size={32} />
                 </div>
             </div>
@@ -166,51 +166,60 @@ export const Help: React.FC = () => {
                     </div>
 
                     {/* Message History */}
-                    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-                        <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                <div className="p-2.5 bg-gray-100 text-gray-600 rounded-xl">
-                                    <History size={20} />
+                    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden min-w-0">
+                        <div className="p-4 sm:p-6 border-b border-gray-100 flex flex-col gap-4">
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="flex items-start sm:items-center gap-3 min-w-0">
+                                    <div className="p-2.5 bg-gray-100 text-gray-600 rounded-xl shrink-0">
+                                        <History size={20} />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <h3 className="text-base sm:text-lg font-bold text-gray-900 leading-tight">Message History</h3>
+                                        <p className="text-xs text-gray-500 mt-0.5 leading-snug">Track sent tickets and replies from VTStack Support</p>
+                                    </div>
                                 </div>
-                                <div>
-                                    <h3 className="text-lg font-bold text-gray-900">Message History</h3>
-                                    <p className="text-xs text-gray-500">Track sent tickets and replies from VTStack Support</p>
-                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setIsLoadingMessages(true);
+                                        void fetchMessages();
+                                    }}
+                                    disabled={isLoadingMessages}
+                                    className="p-2 text-gray-500 hover:text-primary-600 hover:bg-primary-50 border border-gray-200 rounded-xl transition-all shrink-0 disabled:opacity-50"
+                                    title="Refresh messages"
+                                    aria-label="Refresh messages"
+                                >
+                                    <RefreshCw size={16} className={isLoadingMessages ? 'animate-spin text-primary-600' : ''} />
+                                </button>
                             </div>
-                            <div className="flex items-center gap-2">
-                                <div className="flex bg-gray-100 p-1 rounded-xl text-xs font-semibold">
+
+                            <div className="w-full overflow-x-auto pb-0.5">
+                                <div className="inline-flex min-w-full sm:min-w-0 bg-gray-100 p-1 rounded-xl text-xs font-semibold gap-1">
                                     <button
                                         type="button"
                                         onClick={() => setFilter('all')}
-                                        className={`px-3 py-1 rounded-lg transition-colors ${filter === 'all' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}
+                                        className={`flex-1 sm:flex-none px-3.5 py-2 rounded-lg transition-colors whitespace-nowrap text-center ${filter === 'all' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}
                                     >
                                         All
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setFilter('sent')}
-                                        className={`px-3 py-1 rounded-lg transition-colors ${filter === 'sent' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}
+                                        className={`flex-1 sm:flex-none px-3.5 py-2 rounded-lg transition-colors whitespace-nowrap text-center ${filter === 'sent' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}
                                     >
                                         Sent by Me
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setFilter('received')}
-                                        className={`px-3 py-1 rounded-lg transition-colors ${filter === 'received' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}
+                                        className={`flex-1 sm:flex-none px-3.5 py-2 rounded-lg transition-colors whitespace-nowrap text-center ${filter === 'received' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}
                                     >
                                         From Support
                                     </button>
                                 </div>
-                                <button
-                                    onClick={fetchMessages}
-                                    className="p-2 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-all"
-                                    title="Refresh messages"
-                                >
-                                    <History size={18} />
-                                </button>
                             </div>
                         </div>
-                        <div className="p-6 md:p-8">
+                        <div className="p-4 sm:p-6 md:p-8">
                             {isLoadingMessages ? (
                                 <div className="flex justify-center py-12">
                                     <div className="w-10 h-10 border-4 border-primary-100 border-t-primary-600 rounded-full animate-spin"></div>
@@ -225,12 +234,12 @@ export const Help: React.FC = () => {
 
                                     if (filtered.length === 0) {
                                         return (
-                                            <div className="text-center py-12">
-                                                <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4 text-gray-300">
-                                                    <MessageSquare size={32} />
+                                            <div className="text-center py-10 sm:py-12 px-4">
+                                                <div className="w-14 h-14 sm:w-16 sm:h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4 text-gray-300 border border-gray-100">
+                                                    <MessageSquare size={28} />
                                                 </div>
-                                                <p className="text-sm font-bold text-gray-400">No support messages found.</p>
-                                                <p className="text-xs text-gray-400 mt-1">Submit a ticket using the form above to reach support.</p>
+                                                <p className="text-sm font-bold text-gray-500">No support messages found.</p>
+                                                <p className="text-xs text-gray-400 mt-1 max-w-xs mx-auto">Submit a ticket using the form above to reach support.</p>
                                             </div>
                                         );
                                     }
@@ -243,17 +252,25 @@ export const Help: React.FC = () => {
                                                 return (
                                                     <div
                                                         key={msg._id}
+                                                        role="button"
+                                                        tabIndex={0}
                                                         onClick={() => setExpandedId(isExpanded ? null : msg._id)}
-                                                        className={`p-5 rounded-2xl border transition-all cursor-pointer ${
+                                                        onKeyDown={(e) => {
+                                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                                e.preventDefault();
+                                                                setExpandedId(isExpanded ? null : msg._id);
+                                                            }
+                                                        }}
+                                                        className={`p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary-500/30 min-w-0 ${
                                                             isReceived
                                                                 ? 'border-indigo-100 bg-indigo-50/40 hover:border-indigo-300'
-                                                                : 'border-gray-100 bg-gray-50/50 hover:border-primary-200 hover:bg-white'
+                                                                : 'border-gray-200 bg-gray-50/60 hover:border-primary-200 hover:bg-white'
                                                         }`}
                                                     >
-                                                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-2">
-                                                            <div className="flex items-center gap-2">
+                                                        <div className="flex flex-col gap-2.5 mb-3">
+                                                            <div className="flex flex-wrap items-center justify-between gap-2">
                                                                 <span
-                                                                    className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider ${
+                                                                    className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 ${
                                                                         isReceived
                                                                             ? 'bg-indigo-600 text-white'
                                                                             : 'bg-slate-200 text-slate-700'
@@ -261,36 +278,34 @@ export const Help: React.FC = () => {
                                                                 >
                                                                     {isReceived ? 'From Support' : 'Sent by You'}
                                                                 </span>
-                                                                <span className="font-bold text-gray-900 text-sm md:text-base">
-                                                                    {msg.subject}
-                                                                </span>
-                                                            </div>
-                                                            <div className="flex items-center gap-3">
-                                                                <span className="text-xs font-medium text-gray-400">
-                                                                    {new Date(msg.createdAt).toLocaleString()}
-                                                                </span>
                                                                 {getStatusBadge(msg.status)}
                                                             </div>
+                                                            <h4 className="font-bold text-gray-900 text-sm sm:text-base leading-snug break-words">
+                                                                {msg.subject}
+                                                            </h4>
                                                         </div>
 
-                                                        <p className={`text-sm text-gray-700 leading-relaxed whitespace-pre-line ${isExpanded ? '' : 'line-clamp-2'}`}>
+                                                        <p className={`text-sm text-gray-700 leading-relaxed whitespace-pre-line break-words ${isExpanded ? '' : 'line-clamp-2'}`}>
                                                             {msg.message}
                                                         </p>
 
                                                         {msg.adminReply && (
                                                             <div className="mt-3 p-3.5 bg-green-50 border border-green-200 rounded-xl text-sm">
-                                                                <p className="text-xs font-bold text-green-800 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                                                                    <CheckCircle size={14} className="text-green-600" />
-                                                                    VTStack Support Response:
+                                                                <p className="text-[11px] font-bold text-green-800 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                                                                    <CheckCircle size={13} className="text-green-600 shrink-0" />
+                                                                    <span>VTStack Support Response</span>
                                                                 </p>
-                                                                <p className="text-green-900 leading-relaxed whitespace-pre-line">
+                                                                <p className="text-green-900 leading-relaxed whitespace-pre-line break-words">
                                                                     {msg.adminReply}
                                                                 </p>
                                                             </div>
                                                         )}
 
-                                                        <div className="mt-2 text-right">
-                                                            <span className="text-[11px] text-primary-600 font-semibold hover:underline">
+                                                        <div className="mt-3 pt-2.5 border-t border-gray-200/70 flex flex-wrap items-center justify-between gap-2">
+                                                            <span className="text-[11px] font-medium text-gray-400">
+                                                                {new Date(msg.createdAt).toLocaleString()}
+                                                            </span>
+                                                            <span className="text-[11px] text-primary-600 font-semibold hover:underline whitespace-nowrap">
                                                                 {isExpanded ? 'Show Less ▲' : 'Read Full Thread ▼'}
                                                             </span>
                                                         </div>
@@ -332,11 +347,8 @@ export const Help: React.FC = () => {
                                 <Phone size={24} />
                             </div>
                             <h3 className="text-xl font-bold mb-2">WhatsApp / Call</h3>
-                            <p className="text-green-100 text-sm mb-1 font-semibold">
+                            <p className="text-green-100 text-sm mb-5 font-semibold">
                                 <a href="tel:+2349100336631" className="hover:underline">+2349100336631</a>
-                            </p>
-                            <p className="text-green-100 text-xs mb-5 font-medium">
-                                Alt: <a href="tel:+2348024230597" className="hover:underline">08024230597</a>
                             </p>
                             <div className="flex flex-col gap-2">
                                 <a href="https://wa.me/2349100336631" target="_blank" rel="noopener noreferrer" className="w-full py-3 bg-white text-green-700 font-bold rounded-xl hover:bg-green-50 transition-all shadow-lg transform active:scale-95 text-sm flex items-center justify-center gap-2">

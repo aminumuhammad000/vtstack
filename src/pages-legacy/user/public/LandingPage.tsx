@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
     ArrowRight,
@@ -11,12 +11,24 @@ import {
     Code,
     Terminal,
     Server,
-    Send
+    Send,
+    Mail,
+    Phone,
+    MapPin,
+    CheckCircle
 } from 'lucide-react';
 import { Navbar } from '@/components/public/Navbar';
 import { Footer } from '@/components/public/Footer';
 
 export const LandingPage: React.FC = () => {
+    const [contactSubmitted, setContactSubmitted] = useState(false);
+
+    const handleContactSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        setContactSubmitted(true);
+        setTimeout(() => setContactSubmitted(false), 5000);
+    };
+
     return (
         <div className="min-h-screen bg-white font-sans text-gray-900 selection:bg-primary-100 selection:text-primary-900">
             <Navbar transparent />
@@ -57,7 +69,7 @@ export const LandingPage: React.FC = () => {
             </section>
 
             {/* About Section */}
-            <section id="about" className="py-24 bg-white relative">
+            <section id="about" className="py-24 bg-white relative scroll-mt-20">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="grid lg:grid-cols-2 gap-16 items-center">
                         <div className="relative">
@@ -103,16 +115,16 @@ export const LandingPage: React.FC = () => {
                             <p className="text-lg text-gray-600 mb-8 leading-relaxed">
                                 Whether you're a startup or an enterprise, our platform scales with you, offering robust APIs and intuitive tools to manage your financial flows.
                             </p>
-                            <Link to="/about" className="text-primary-600 font-bold hover:text-primary-700 flex items-center gap-2 group">
-                                Learn more about our mission <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
-                            </Link>
+                            <a href="#features" className="text-primary-600 font-bold hover:text-primary-700 flex items-center gap-2 group">
+                                Explore our platform features <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
+                            </a>
                         </div>
                     </div>
                 </div>
             </section>
 
             {/* Features Section */}
-            <section id="features" className="py-24 bg-gray-50">
+            <section id="features" className="py-24 bg-gray-50 scroll-mt-20">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center max-w-3xl mx-auto mb-16">
                         <span className="text-primary-600 font-bold tracking-wider uppercase text-sm">Features</span>
@@ -142,7 +154,7 @@ export const LandingPage: React.FC = () => {
             </section>
 
             {/* Charges / Pricing Section */}
-            <section id="pricing" className="py-24 bg-white">
+            <section id="pricing" className="py-24 bg-white scroll-mt-20">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center max-w-3xl mx-auto mb-16">
                         <span className="text-primary-600 font-bold tracking-wider uppercase text-sm">Pricing</span>
@@ -194,14 +206,14 @@ export const LandingPage: React.FC = () => {
                                 <li className="flex items-center gap-3 text-sm text-gray-600"><span className="w-1.5 h-1.5 rounded-full bg-primary-500"></span> 24/7 Dedicated Support</li>
                                 <li className="flex items-center gap-3 text-sm text-gray-600"><span className="w-1.5 h-1.5 rounded-full bg-primary-500"></span> Custom Integration</li>
                             </ul>
-                            <Link to="/contact" className="block w-full py-3 px-4 bg-white border border-gray-200 text-gray-900 font-bold rounded-xl text-center hover:border-primary-500 hover:text-primary-600 transition-colors">Contact Sales</Link>
+                            <a href="#contact" className="block w-full py-3 px-4 bg-white border border-gray-200 text-gray-900 font-bold rounded-xl text-center hover:border-primary-500 hover:text-primary-600 transition-colors">Contact Sales</a>
                         </div>
                     </div>
                 </div>
             </section>
 
             {/* Developer Section */}
-            <section id="developers" className="py-24 bg-gray-900 text-white overflow-hidden relative">
+            <section id="developers" className="py-24 bg-gray-900 text-white overflow-hidden relative scroll-mt-20">
                 <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary-500/20 rounded-full blur-[100px] pointer-events-none"></div>
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                     <div className="grid lg:grid-cols-2 gap-16 items-center">
@@ -241,6 +253,120 @@ export const LandingPage: React.FC = () => {
                                 <div className="pl-4 text-green-400">"bankName": <span className="text-orange-300">"PalmPay"</span></div>
                                 <div className="text-purple-400">{`}`}</div>
                             </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* Contact Section */}
+            <section id="contact" className="py-24 bg-white scroll-mt-20">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="grid lg:grid-cols-2 gap-16 items-start">
+                        <div>
+                            <span className="text-primary-600 font-bold tracking-wider uppercase text-sm">Contact</span>
+                            <h2 className="text-3xl md:text-4xl font-black text-gray-900 mt-3 mb-4">Get in touch</h2>
+                            <p className="text-gray-600 text-lg leading-relaxed mb-10">
+                                Have questions about virtual accounts, pricing, or integrations? Reach out directly and our team will respond promptly.
+                            </p>
+
+                            <div className="space-y-6">
+                                <div className="flex items-start gap-4 group">
+                                    <div className="w-12 h-12 bg-primary-50 rounded-2xl flex items-center justify-center text-primary-600 group-hover:bg-primary-500 group-hover:text-white transition-all duration-300 shadow-sm shrink-0">
+                                        <Mail size={24} />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-bold text-gray-900">Email Us</h3>
+                                        <a href="mailto:support@vtstack.ng" className="text-gray-600 hover:text-primary-600 transition-colors">support@vtstack.ng</a>
+                                    </div>
+                                </div>
+
+                                <div className="flex items-start gap-4 group">
+                                    <div className="w-12 h-12 bg-primary-50 rounded-2xl flex items-center justify-center text-primary-600 group-hover:bg-primary-500 group-hover:text-white transition-all duration-300 shadow-sm shrink-0">
+                                        <Phone size={24} />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-bold text-gray-900">WhatsApp / Call</h3>
+                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-sm">
+                                            <a href="tel:+2349100336631" className="text-gray-700 font-semibold hover:text-primary-600 transition-colors">+2349100336631</a>
+                                            <a href="https://wa.me/2349100336631" target="_blank" rel="noopener noreferrer" className="text-green-600 text-xs font-semibold hover:underline">WhatsApp</a>
+                                            <a href="tel:+2349100336631" className="text-primary-600 text-xs font-semibold hover:underline">Call</a>
+                                        </div>
+                                        <p className="text-gray-500 text-sm mt-1">Mon - Fri, 9am - 6pm</p>
+                                    </div>
+                                </div>
+
+                                <div className="flex items-start gap-4 group">
+                                    <div className="w-12 h-12 bg-primary-50 rounded-2xl flex items-center justify-center text-primary-600 group-hover:bg-primary-500 group-hover:text-white transition-all duration-300 shadow-sm shrink-0">
+                                        <MapPin size={24} />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-bold text-gray-900">Office</h3>
+                                        <p className="text-gray-600">Lagos, Nigeria</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="bg-gray-50 p-8 rounded-3xl border border-gray-100 shadow-xl relative overflow-hidden">
+                            <div className="absolute top-0 right-0 w-32 h-32 bg-primary-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
+                            <h3 className="text-2xl font-bold text-gray-900 mb-6 relative z-10">Send us a Message</h3>
+
+                            {contactSubmitted ? (
+                                <div className="text-center py-12 relative z-10">
+                                    <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                                        <CheckCircle size={32} />
+                                    </div>
+                                    <h4 className="text-xl font-bold text-gray-900 mb-2">Message Sent!</h4>
+                                    <p className="text-gray-600">We&apos;ll get back to you shortly.</p>
+                                </div>
+                            ) : (
+                                <form className="space-y-5 relative z-10" onSubmit={handleContactSubmit}>
+                                    <div className="grid md:grid-cols-2 gap-5">
+                                        <div>
+                                            <label className="block text-sm font-bold text-gray-700 mb-2">Full Name</label>
+                                            <input
+                                                type="text"
+                                                required
+                                                className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-all"
+                                                placeholder="John Doe"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-bold text-gray-700 mb-2">Email Address</label>
+                                            <input
+                                                type="email"
+                                                required
+                                                className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-all"
+                                                placeholder="john@example.com"
+                                            />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-bold text-gray-700 mb-2">Subject</label>
+                                        <input
+                                            type="text"
+                                            required
+                                            className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-all"
+                                            placeholder="How can we help?"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-bold text-gray-700 mb-2">Message</label>
+                                        <textarea
+                                            rows={4}
+                                            required
+                                            className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-all resize-none"
+                                            placeholder="Tell us more about your needs..."
+                                        ></textarea>
+                                    </div>
+                                    <button
+                                        type="submit"
+                                        className="w-full py-4 bg-gray-900 text-white font-bold rounded-2xl shadow-xl shadow-gray-900/20 hover:shadow-gray-900/30 transform hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center gap-2 group"
+                                    >
+                                        Send Message <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                                    </button>
+                                </form>
+                            )}
                         </div>
                     </div>
                 </div>
