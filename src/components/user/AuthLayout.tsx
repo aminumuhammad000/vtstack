@@ -9,7 +9,9 @@ export const AuthLayout: React.FC<{ children: React.ReactNode }> = ({ children }
             <div className="w-full max-w-md">
                 {/* Brand Section */}
                 <div className="text-center mb-1">
-                    <img src="/logo.png" alt="VTStack" className="h-20 mx-auto mb-6 object-contain drop-shadow-sm" />
+                    <Link href="/" aria-label="VTStack home" className="inline-block mb-6">
+                        <img src="/logo.png" alt="VTStack" className="h-20 mx-auto object-contain drop-shadow-sm transition-opacity hover:opacity-90" />
+                    </Link>
                 </div>
 
                 {/* Auth Content */}
