@@ -165,52 +165,52 @@ const Dashboard: React.FC = () => {
                 {/* Monthly & Yearly Comparison */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {/* Monthly Card */}
-                    <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 hover:shadow-md transition-all">
-                        <div className="flex justify-between items-start mb-6">
-                            <div>
-                                <h3 className="text-lg font-bold text-slate-800">{months.find(m => m.val === selectedMonth)?.name} {selectedYear}</h3>
+                    <div className="bg-white p-4 sm:p-6 rounded-[2rem] shadow-sm border border-slate-100 hover:shadow-md transition-all min-w-0">
+                        <div className="flex justify-between items-start gap-3 mb-5">
+                            <div className="min-w-0">
+                                <h3 className="text-base sm:text-lg font-bold text-slate-800">{months.find(m => m.val === selectedMonth)?.name} {selectedYear}</h3>
                                 <p className="text-xs text-slate-500 font-medium">Filtered monthly performance</p>
                             </div>
-                            <div className="p-2 bg-primary-50 text-primary-600 rounded-xl">
+                            <div className="p-2 bg-primary-50 text-primary-600 rounded-xl shrink-0">
                                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                 </svg>
                             </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="min-w-0">
                                 <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Monthly Inflow</p>
-                                <p className="text-2xl font-bold text-primary-600">{formatCurrency(stats?.transactions?.monthlyInflow || 0)}</p>
+                                <p className="text-xl sm:text-2xl font-bold text-primary-600 break-words tabular-nums">{formatCurrency(stats?.transactions?.monthlyInflow || 0)}</p>
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Monthly Outflow</p>
-                                <p className="text-2xl font-bold text-slate-900">{formatCurrency(stats?.transactions?.monthlyOutflow || 0)}</p>
+                                <p className="text-xl sm:text-2xl font-bold text-slate-900 break-words tabular-nums">{formatCurrency(stats?.transactions?.monthlyOutflow || 0)}</p>
                             </div>
                         </div>
                     </div>
 
                     {/* Yearly Card */}
-                    <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 hover:shadow-md transition-all">
-                        <div className="flex justify-between items-start mb-6">
-                            <div>
-                                <h3 className="text-lg font-bold text-slate-800">Annual Summary ({selectedYear})</h3>
+                    <div className="bg-white p-4 sm:p-6 rounded-[2rem] shadow-sm border border-slate-100 hover:shadow-md transition-all min-w-0">
+                        <div className="flex justify-between items-start gap-3 mb-5">
+                            <div className="min-w-0">
+                                <h3 className="text-base sm:text-lg font-bold text-slate-800">Annual Summary ({selectedYear})</h3>
                                 <p className="text-xs text-slate-500 font-medium">Year-to-date performance</p>
                             </div>
-                            <div className="p-2 bg-slate-50 text-slate-600 rounded-xl">
+                            <div className="p-2 bg-slate-50 text-slate-600 rounded-xl shrink-0">
                                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
                                 </svg>
                             </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="min-w-0">
                                 <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Annual Inflow</p>
-                                <p className="text-2xl font-bold text-primary-600">{formatCurrency(stats?.transactions?.yearlyInflow || 0)}</p>
+                                <p className="text-xl sm:text-2xl font-bold text-primary-600 break-words tabular-nums">{formatCurrency(stats?.transactions?.yearlyInflow || 0)}</p>
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Annual Outflow</p>
-                                <p className="text-2xl font-bold text-slate-900">{formatCurrency(stats?.transactions?.yearlyOutflow || 0)}</p>
+                                <p className="text-xl sm:text-2xl font-bold text-slate-900 break-words tabular-nums">{formatCurrency(stats?.transactions?.yearlyOutflow || 0)}</p>
                             </div>
                         </div>
                     </div>

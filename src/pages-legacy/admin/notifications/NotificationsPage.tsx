@@ -105,19 +105,19 @@ const NotificationsPage: React.FC = () => {
                             <div 
                                 key={notification._id} 
                                 onClick={() => !notification.isRead && handleMarkAsRead(notification._id)}
-                                className={`p-6 transition-all cursor-pointer flex gap-5 ${notification.isRead ? 'opacity-60 grayscale-[0.5]' : 'bg-white hover:bg-slate-50 border-l-4 border-l-primary-500'}`}
+                                className={`p-4 sm:p-6 transition-all cursor-pointer flex gap-3 sm:gap-5 ${notification.isRead ? 'opacity-60 grayscale-[0.5]' : 'bg-white hover:bg-slate-50 border-l-4 border-l-primary-500'}`}
                             >
-                                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-sm ${getTypeColor(notification.type)}`}>
+                                <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-sm ${getTypeColor(notification.type)}`}>
                                     {getTypeIcon(notification.type)}
                                 </div>
-                                <div className="flex-1">
-                                    <div className="flex justify-between items-start">
-                                        <div className="flex items-center gap-2">
-                                            <h4 className={`text-md font-bold ${notification.isRead ? 'text-slate-600' : 'text-slate-900'}`}>{notification.title}</h4>
-                                            {!notification.isRead && <span className="w-2 h-2 rounded-full bg-primary-600"></span>}
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-1">
+                                        <div className="flex items-center gap-2 min-w-0">
+                                            <h4 className={`text-sm sm:text-base font-bold break-words ${notification.isRead ? 'text-slate-600' : 'text-slate-900'}`}>{notification.title}</h4>
+                                            {!notification.isRead && <span className="w-2 h-2 rounded-full bg-primary-600 shrink-0"></span>}
                                         </div>
-                                        <div className="flex flex-col items-end gap-1">
-                                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                                        <div className="flex sm:flex-col items-center sm:items-end gap-1.5 sm:gap-1 shrink-0">
+                                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1 whitespace-nowrap">
                                                 <Clock size={10} />
                                                 {new Date(notification.createdAt).toLocaleString([], { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}
                                             </span>
@@ -126,7 +126,7 @@ const NotificationsPage: React.FC = () => {
                                             )}
                                         </div>
                                     </div>
-                                    <p className={`text-sm mt-1 leading-relaxed ${notification.isRead ? 'text-slate-500' : 'text-slate-700 font-medium'}`}>{notification.message}</p>
+                                    <p className={`text-sm mt-1 leading-relaxed break-words ${notification.isRead ? 'text-slate-500' : 'text-slate-700 font-medium'}`}>{notification.message}</p>
                                     
                                     {!notification.isRead && (
                                         <div className="mt-4 flex items-center gap-3">

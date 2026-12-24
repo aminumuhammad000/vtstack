@@ -222,7 +222,7 @@ export const Developer: React.FC = () => {
     }
 
     return (
-        <div className="p-4 md:p-8 max-w-7xl mx-auto">
+        <div className="p-1 sm:p-2 md:p-4 max-w-7xl mx-auto min-w-0">
             <div className="flex flex-col gap-8">
                 {/* Header Section */}
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">

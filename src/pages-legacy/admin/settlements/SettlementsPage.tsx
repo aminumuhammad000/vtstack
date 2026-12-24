@@ -297,8 +297,8 @@ const SettlementsPage: React.FC = () => {
             </div>
 
             {/* Navigation Tabs */}
-            <div className="border-b border-slate-200">
-                <nav className="-mb-px flex space-x-8">
+            <div className="border-b border-slate-200 overflow-x-auto">
+                <nav className="-mb-px flex space-x-5 sm:space-x-8 min-w-max">
                     <button
                         onClick={() => setActiveTab('settlements')}
                         className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 ${activeTab === 'settlements'
@@ -337,13 +337,13 @@ const SettlementsPage: React.FC = () => {
                 {/* 1. SETTLEMENTS TAB */}
                 {activeTab === 'settlements' && (
                     <div className="space-y-6">
-                        <div className="flex justify-between items-center">
+                        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
                             <h3 className="text-lg font-medium text-slate-900">All Settlements</h3>
-                            <div className="flex gap-2">
+                            <div className="flex items-center gap-2 w-full sm:w-auto">
                                 <select
                                     value={filterStatus}
                                     onChange={(e) => setFilterStatus(e.target.value)}
-                                    className="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                                    className="flex-1 sm:flex-none px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                 >
                                     <option value="all">All Status</option>
                                     <option value="pending">Pending</option>
@@ -365,7 +365,7 @@ const SettlementsPage: React.FC = () => {
                                 <div className="p-12 flex justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div></div>
                             ) : (
                                 <div className="overflow-x-auto">
-                                    <table className="w-full">
+                                    <table className="w-full min-w-[640px]">
                                         <thead className="bg-slate-50 border-b border-slate-200">
                                             <tr>
                                                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Reference</th>
@@ -431,7 +431,7 @@ const SettlementsPage: React.FC = () => {
                                 <div className="p-12 text-center text-slate-500">No disputes found.</div>
                             ) : (
                                 <div className="overflow-x-auto">
-                                    <table className="w-full">
+                                    <table className="w-full min-w-[640px]">
                                         <thead className="bg-slate-50 border-b border-slate-200">
                                             <tr>
                                                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Priority</th>

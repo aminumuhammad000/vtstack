@@ -221,7 +221,7 @@ export const Profile: React.FC = () => {
     };
 
     return (
-        <div className="max-w-6xl mx-auto space-y-6 md:space-y-8 pb-10 animate-fade-in p-4 md:p-6">
+        <div className="max-w-6xl mx-auto space-y-5 md:space-y-8 pb-10 animate-fade-in p-1 sm:p-2 md:p-4 min-w-0">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 md:p-6 rounded-2xl border border-gray-100 shadow-sm relative overflow-hidden">
                 <div className="relative z-10">

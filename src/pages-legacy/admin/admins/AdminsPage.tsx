@@ -116,17 +116,17 @@ const AdminsPage: React.FC = () => {
     });
 
     return (
-        <div className="p-6 space-y-6 animate-fade-in">
+        <div className="p-4 sm:p-6 space-y-6 animate-fade-in">
             {/* Header */}
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl lg:text-3xl font-bold text-slate-900">Admin Users</h1>
-                    <p className="text-sm text-slate-500 mt-1">Manage users with administrative access</p>
+                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900">Admin Users</h1>
+                    <p className="text-xs sm:text-sm text-slate-500 mt-1">Manage users with administrative access</p>
                 </div>
-                <div className="flex gap-3">
+                <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
                     <button
                         onClick={fetchAdmins}
-                        className="p-2 text-slate-500 hover:bg-slate-100 rounded-lg transition-colors"
+                        className="p-2 text-slate-500 hover:bg-slate-100 rounded-lg transition-colors shrink-0 border border-slate-200 sm:border-transparent"
                         title="Refresh"
                     >
                         <RefreshCw size={20} className={loading ? 'animate-spin' : ''} />
@@ -136,7 +136,7 @@ const AdminsPage: React.FC = () => {
                             reset();
                             setShowAddModal(true);
                         }}
-                        className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-all shadow-md hover:shadow-lg flex items-center gap-2"
+                        className="flex-1 sm:flex-none justify-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-all shadow-md hover:shadow-lg flex items-center gap-2 text-sm font-medium whitespace-nowrap"
                     >
                         <Plus size={18} />
                         Add Admin
@@ -163,7 +163,7 @@ const AdminsPage: React.FC = () => {
             {/* Data Table */}
             <div className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
+                    <table className="w-full min-w-[700px] text-left border-collapse">
                         <thead>
                             <tr className="bg-slate-50 border-b border-slate-200">
                                 <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Name</th>
@@ -261,8 +261,8 @@ const AdminsPage: React.FC = () => {
                                 <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
-                            <div className="grid grid-cols-2 gap-4">
+                        <form onSubmit={handleSubmit(onSubmit)} className="p-4 sm:p-6 space-y-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="space-y-1">
                                     <label className="text-xs font-semibold text-slate-700 uppercase tracking-wider">First Name</label>
                                     <div className="relative">
@@ -390,8 +390,8 @@ const AdminsPage: React.FC = () => {
                                 <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleSubmitEdit(onEditSubmit)} className="p-6 space-y-4">
-                            <div className="grid grid-cols-2 gap-4">
+                        <form onSubmit={handleSubmitEdit(onEditSubmit)} className="p-4 sm:p-6 space-y-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="space-y-1">
                                     <label className="text-xs font-semibold text-slate-700 uppercase tracking-wider">First Name</label>
                                     <div className="relative">

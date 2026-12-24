@@ -119,7 +119,7 @@ export const Overview: React.FC = () => {
     }
 
     return (
-        <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-8">
+        <div className="max-w-6xl mx-auto p-1 sm:p-2 md:p-4 space-y-5 md:space-y-8 min-w-0">
             {/* Verification Banner */}
             {(user?.kycLevel || 0) < 2 && (
                 <div className="bg-primary-50 border border-primary-100 rounded-2xl p-4 md:p-5 flex flex-col md:flex-row items-center justify-between gap-4 animate-fade-in relative overflow-hidden">
@@ -184,9 +184,9 @@ export const Overview: React.FC = () => {
                 <h3 className="text-lg font-bold text-gray-900">Balances</h3>
 
                 {/* 3 Colored Cards Layout */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6">
                     {/* Card 1: Total Deposits (Money In) */}
-                    <div className="bg-cyan-50 p-6 rounded-3xl border border-cyan-100 flex flex-col justify-between h-40 group relative">
+                    <div className="bg-cyan-50 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-cyan-100 flex flex-col justify-between min-h-[128px] sm:h-40 group relative min-w-0">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 bg-cyan-100 rounded-full flex items-center justify-center text-cyan-600">
@@ -207,7 +207,7 @@ export const Overview: React.FC = () => {
                     </div>
 
                     {/* Card 2: Locked Balance */}
-                    <div className="bg-amber-50 p-6 rounded-3xl border border-amber-100 flex flex-col justify-between h-40">
+                    <div className="bg-amber-50 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-amber-100 flex flex-col justify-between min-h-[128px] sm:h-40 min-w-0">
                         <div className="flex items-center gap-3">
                             <div className="w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center text-amber-600">
                                 <Wallet size={20} />
@@ -222,7 +222,7 @@ export const Overview: React.FC = () => {
                     </div>
 
                     {/* Card 3: Available Balance (Primary Highlight) */}
-                    <div className="bg-gray-100 p-6 rounded-3xl border-2 border-gray-200 flex flex-col justify-between h-40 relative overflow-hidden">
+                    <div className="bg-gray-100 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border-2 border-gray-200 flex flex-col justify-between min-h-[128px] sm:h-40 relative overflow-hidden min-w-0">
                         <div className="flex items-center gap-3 relative z-10">
                             <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-gray-600">
                                 <CheckCircle2 size={20} />
@@ -272,27 +272,27 @@ export const Overview: React.FC = () => {
             </div>
 
             {/* Recent Transactions List (Full width below) */}
-            <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
-                <div className="flex items-center justify-between mb-6">
-                    <h3 className="text-lg font-bold text-gray-900">Recent Transactions</h3>
-                    <Link to="/dashboard/transactions" className="text-primary-600 font-medium hover:text-primary-700 text-sm">View All</Link>
+            <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-gray-100 shadow-sm min-w-0">
+                <div className="flex items-center justify-between gap-2 mb-5">
+                    <h3 className="text-base sm:text-lg font-bold text-gray-900">Recent Transactions</h3>
+                    <Link to="/dashboard/transactions" className="text-primary-600 font-medium hover:text-primary-700 text-sm whitespace-nowrap">View All</Link>
                 </div>
 
-                <div className="space-y-4">
+                <div className="space-y-3">
                     {transactions.length === 0 ? (
                         <p className="text-gray-500 text-center py-8">No recent transactions</p>
                     ) : (
                         transactions.slice(0, 5).map((txn) => (
-                            <div key={txn.id} className="flex items-center justify-between p-3 hover:bg-gray-50 rounded-xl transition-colors">
-                                <div className="flex items-center gap-4">
-                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${txn.type === 'credit' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'}`}>
+                            <div key={txn.id} className="flex items-center justify-between gap-3 p-2.5 sm:p-3 hover:bg-gray-50 rounded-xl transition-colors min-w-0">
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 ${txn.type === 'credit' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'}`}>
                                         {txn.type === 'credit' ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
                                     </div>
-                                    <div>
-                                        <p className="font-bold text-gray-900 text-sm">{txn.type === 'credit' ? 'Deposit' : 'Withdrawal'}</p>
-                                        <div className="flex items-center gap-2">
-                                            <p className="text-xs text-gray-500">{new Date(txn.createdAt).toLocaleDateString()}</p>
-                                            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
+                                    <div className="min-w-0">
+                                        <p className="font-bold text-gray-900 text-sm truncate">{txn.type === 'credit' ? 'Deposit' : 'Withdrawal'}</p>
+                                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                                            <p className="text-xs text-gray-500 whitespace-nowrap">{new Date(txn.createdAt).toLocaleDateString()}</p>
+                                            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium whitespace-nowrap ${
                                                 txn.status === 'success' ? 'bg-green-50 text-green-600' : 
                                                 txn.status === 'pending' ? 'bg-amber-50 text-amber-600' : 
                                                 'bg-red-50 text-red-600'
@@ -308,7 +308,7 @@ export const Overview: React.FC = () => {
                                         )}
                                     </div>
                                 </div>
-                                <p className={`font-bold ${txn.type === 'credit' ? 'text-green-600' : 'text-gray-900'}`}>
+                                <p className={`font-bold text-sm sm:text-base whitespace-nowrap shrink-0 tabular-nums ${txn.type === 'credit' ? 'text-green-600' : 'text-gray-900'}`}>
                                     {txn.type === 'credit' ? '+' : '-'}{formatCurrency(txn.amountNaira)}
                                 </p>
                             </div>

@@ -920,8 +920,8 @@ const SettingsPage: React.FC = () => {
                 {/* Live Tier Preview Table */}
                 <div>
                     <p className="text-sm font-medium text-slate-700 mb-3">📋 Live Fee Schedule Preview</p>
-                    <div className="border border-slate-200 rounded-xl overflow-hidden">
-                        <table className="w-full text-sm">
+                    <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                        <table className="w-full min-w-[420px] text-sm">
                             <thead className="bg-slate-50">
                                 <tr>
                                     <th className="px-4 py-2.5 text-left text-xs font-medium text-slate-500 uppercase">Payout Amount Range</th>
@@ -1191,10 +1191,10 @@ const SettingsPage: React.FC = () => {
     );
 
     return (
-        <div className="p-6">
-            <h1 className="text-2xl font-bold text-slate-900 mb-6">System Settings</h1>
+        <div className="p-4 sm:p-6">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mb-4 sm:mb-6">System Settings</h1>
 
-            <div className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
+            <div className="bg-white rounded-2xl sm:rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
                 <div className="flex border-b border-slate-100 overflow-x-auto bg-slate-50/50">
                     {[
                         { id: 'general', label: 'General' },
@@ -1207,7 +1207,7 @@ const SettingsPage: React.FC = () => {
                         <button
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id as any)}
-                            className={`px-6 py-4 text-sm font-medium whitespace-nowrap transition-colors ${activeTab === tab.id
+                            className={`px-4 sm:px-6 py-3 sm:py-4 text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${activeTab === tab.id
                                 ? 'text-primary-600 border-b-2 border-primary-600 bg-white'
                                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/50'
                                 }`}
@@ -1217,7 +1217,7 @@ const SettingsPage: React.FC = () => {
                     ))}
                 </div>
 
-                <div className="p-6">
+                <div className="p-4 sm:p-6">
                     {fetching ? (
                         <div className="flex flex-col items-center justify-center py-12">
                             <div className="w-10 h-10 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin mb-4"></div>
@@ -1236,7 +1236,7 @@ const SettingsPage: React.FC = () => {
                                 <button
                                     onClick={handleSave}
                                     disabled={loading}
-                                    className="px-6 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 focus:outline-none focus:ring-4 focus:ring-primary-100 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                                    className="w-full sm:w-auto justify-center px-6 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 focus:outline-none focus:ring-4 focus:ring-primary-100 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                                 >
                                     {loading ? (
                                         <>

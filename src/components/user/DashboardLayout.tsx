@@ -17,11 +17,11 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
                 setIsDesktopOpen={setIsDesktopOpen}
             />
             <div
-                className={`flex-1 flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${isDesktopOpen ? 'lg:ml-64' : 'lg:ml-20'}`}
+                className={`flex-1 flex flex-col min-w-0 overflow-hidden transition-all duration-300 ease-in-out ${isDesktopOpen ? 'lg:ml-64' : 'lg:ml-20'}`}
             >
                 <Topbar onMenuClick={() => setIsMobileMenuOpen(true)} />
-                <main className="flex-1 overflow-auto p-4 lg:p-8 scroll-smooth">
-                    <div className="max-w-[1600px] mx-auto">
+                <main className="flex-1 overflow-y-auto overflow-x-hidden min-w-0 p-3 sm:p-5 lg:p-8 scroll-smooth">
+                    <div className="max-w-[1600px] mx-auto min-w-0">
                         {children}
                     </div>
                 </main>

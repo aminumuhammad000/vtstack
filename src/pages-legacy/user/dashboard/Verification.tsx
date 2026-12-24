@@ -237,7 +237,7 @@ export const Verification: React.FC = () => {
         const isT2 = user.kyc_tier === 't2';
 
         return (
-            <div className="max-w-4xl mx-auto p-4 md:p-8 animate-fade-in space-y-8">
+            <div className="max-w-4xl mx-auto p-1 sm:p-2 md:p-4 animate-fade-in space-y-5 md:space-y-8 min-w-0">
                 {/* Verified Header */}
                 <div className={`rounded-[2.5rem] p-10 text-white text-center shadow-2xl relative overflow-hidden transition-all duration-700 ${isT3 ? 'bg-slate-950 border-b-8 border-slate-800' : isT2 ? 'bg-primary-600 border-b-8 border-primary-800' : 'bg-indigo-600 border-b-8 border-indigo-800'}`}>
                     {/* Background decorative elements */}
@@ -263,8 +263,8 @@ export const Verification: React.FC = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     {/* Personal Info */}
-                    <div className="bg-white rounded-3xl border border-gray-100 p-8 shadow-xl shadow-gray-100/50 hover:shadow-2xl hover:shadow-gray-200/50 transition-all group">
-                        <div className="flex items-center justify-between mb-8">
+                    <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-100 p-5 sm:p-8 shadow-xl shadow-gray-100/50 hover:shadow-2xl hover:shadow-gray-200/50 transition-all group min-w-0">
+                        <div className="flex items-center justify-between mb-6 sm:mb-8">
                             <h3 className="text-xs font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
                                 <User size={16} className="text-primary-500" /> Personal Information
                             </h3>
@@ -277,7 +277,7 @@ export const Verification: React.FC = () => {
                                 <p className="font-black text-gray-900 text-lg uppercase">{user.fullName || `${user.firstName} ${user.lastName}`}</p>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                                 <div className="p-4 bg-slate-50 rounded-2xl border border-gray-50 group-hover:bg-white group-hover:border-primary-100 transition-all">
                                     <label className="text-[10px] text-gray-400 font-black uppercase tracking-tighter block mb-1">State</label>
                                     <p className="font-black text-gray-900">{user.state || 'N/A'}</p>
@@ -416,7 +416,7 @@ export const Verification: React.FC = () => {
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                                     <div>
                                         <label className="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">RC Number (CAC)</label>
                                         <div className="relative">
@@ -508,7 +508,7 @@ export const Verification: React.FC = () => {
             )}
 
             {/* Steps Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-white p-8 rounded-3xl border border-gray-100 shadow-sm relative overflow-hidden">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 bg-white p-5 sm:p-8 rounded-2xl sm:rounded-3xl border border-gray-100 shadow-sm relative overflow-hidden">
                 <div className="absolute right-0 top-0 w-32 h-32 bg-primary-600/5 rounded-full -mr-16 -mt-16"></div>
                 <div>
                     <h1 className="text-3xl font-black text-gray-900 tracking-tight">Personal Verification</h1>
