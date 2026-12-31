@@ -1,6 +1,17 @@
 import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
+
+// RFC 8017 §9.2 DER-encoded DigestInfo prefix for SHA-1 (OID 1.3.14.3.2.26)
+const SHA1_DIGEST_INFO_PREFIX = Buffer.from('3021300906052b0e03021a05000414', 'hex');
+
+function isOpenSslInvalidDigestError(err: unknown): boolean {
+  const msg = String((err as any)?.message || '');
+  const code = String((err as any)?.code || '');
+  return (
+    code === 'ERR_OSSL_EVP_INVALID_DIGEST' ||
+    msg.includes('03000098') ||
+    msg.toLowerCase().includes('invalid digest')
+  );
+}
 
 export interface CreateVirtualAccountInput {
   accountName: string;
@@ -125,12 +136,71 @@ export class PalmPayService {
     const strA = filteredKeys.map(k => `${k}=${String(params[k]).trim()}`).join('&');
     const md5Str = crypto.createHash('md5').update(strA).digest('hex').toUpperCase();
 
-    const sign = crypto.sign('sha1', Buffer.from(md5Str), {
-      key: this.privateKey,
-      padding: crypto.constants.RSA_PKCS1_PADDING
-    });
+    const data = Buffer.from(md5Str);
+    let sign: Buffer;
+    try {
+      sign = crypto.sign('sha1', data, {
+        key: this.privateKey,
+        padding: crypto.constants.RSA_PKCS1_PADDING
+      });
+    } catch (err) {
+      if (!isOpenSslInvalidDigestError(err)) {
+        throw err;
+      }
+      // OpenSSL 3 environments with SHA-1 signatures disabled (e.g. RHEL 9 / AL2023 / strict policies)
+      // reject EVP_DigestSignInit('sha1') with error:03000098:digital envelope routines::invalid digest.
+      // Compute the identical RFC 8017 RSASSA-PKCS1-v1_5 SHA-1 signature via DigestInfo + privateEncrypt.
+      const keyObject = crypto.createPrivateKey(this.privateKey);
+      if (keyObject.asymmetricKeyType !== 'rsa') {
+        throw new Error(
+          `PalmPay private key must be an RSA key (got ${keyObject.asymmetricKeyType || 'unknown'}).`
+        );
+      }
+      const sha1Digest = crypto.createHash('sha1').update(data).digest();
+      const digestInfo = Buffer.concat([SHA1_DIGEST_INFO_PREFIX, sha1Digest]);
+      sign = crypto.privateEncrypt(
+        {
+          key: keyObject,
+          padding: crypto.constants.RSA_PKCS1_PADDING
+        },
+        digestInfo
+      );
+    }
 
     return sign.toString('base64');
+  }
+
+  private verifyRsaSha1(key: string, data: string, signatureBase64: string): boolean {
+    try {
+      const verifier = crypto.createVerify('RSA-SHA1');
+      verifier.update(data);
+      if (verifier.verify(key, signatureBase64, 'base64')) {
+        return true;
+      }
+    } catch (err) {
+      if (!isOpenSslInvalidDigestError(err)) {
+        return false;
+      }
+    }
+
+    // OpenSSL 3 environments with SHA-1 signatures disabled (e.g. Oracle Linux / RHEL 9 DEFAULT policy)
+    // may either throw error:03000098 OR silently return false from verifier.verify('RSA-SHA1').
+    // Verify the identical RFC 8017 RSASSA-PKCS1-v1_5 SHA-1 signature via publicDecrypt + constant-time check.
+    try {
+      const sigBuf = Buffer.from(signatureBase64, 'base64');
+      const recovered = crypto.publicDecrypt(
+        {
+          key,
+          padding: crypto.constants.RSA_PKCS1_PADDING
+        },
+        sigBuf
+      );
+      const sha1Digest = crypto.createHash('sha1').update(data).digest();
+      const expected = Buffer.concat([SHA1_DIGEST_INFO_PREFIX, sha1Digest]);
+      return recovered.length === expected.length && crypto.timingSafeEqual(recovered, expected);
+    } catch {
+      return false;
+    }
   }
 
   private formatPrivateKey(priv: string): string {
@@ -405,6 +475,15 @@ export class PalmPayService {
 
     console.log(`[PalmPay Payout] Calling ${endpoint} orderId=${input.orderId} amountKobo=${amountInKobo} bank=${input.payeeBankCode} acc=***${input.payeeBankAccNo.slice(-4)} notifyUrl=${notifyUrl}`);
 
+    let signature: string;
+    try {
+      signature = this.generateSignature(payload);
+    } catch (signErr: any) {
+      const err: any = new Error(`Failed to sign PalmPay payout request: ${signErr?.message || 'signature error'}`);
+      err.isDefiniteRejection = true;
+      throw err;
+    }
+
     let response: Response;
     try {
       response = await fetch(endpoint, {
@@ -414,7 +493,7 @@ export class PalmPayService {
           Accept: 'application/json',
           CountryCode: 'NG',
           Authorization: `Bearer ${this.appId}`,
-          Signature: this.generateSignature(payload),
+          Signature: signature,
         },
         body: JSON.stringify(payload),
       });
@@ -563,21 +642,15 @@ export class PalmPayService {
       } catch (e) {}
 
       // Attempt 2: RSA-SHA1 on raw payload
-      try {
-        const verify1 = crypto.createVerify('RSA-SHA1');
-        verify1.update(rawPayload);
-        if (verify1.verify(key, signature, 'base64')) {
-          console.log('[PalmPay Webhook] ✅ Verified via RSA-SHA1');
-          return true;
-        }
-      } catch (e) {}
+      if (this.verifyRsaSha1(key, rawPayload, signature)) {
+        console.log('[PalmPay Webhook] ✅ Verified via RSA-SHA1');
+        return true;
+      }
 
       // Attempt 3: RSA-SHA1 on MD5(rawPayload).toUpperCase()
       try {
         const md5Hash = crypto.createHash('md5').update(rawPayload).digest('hex').toUpperCase();
-        const verifyMD5 = crypto.createVerify('RSA-SHA1');
-        verifyMD5.update(md5Hash);
-        if (verifyMD5.verify(key, signature, 'base64')) {
+        if (this.verifyRsaSha1(key, md5Hash, signature)) {
           console.log('[PalmPay Webhook] ✅ Verified via RSA-SHA1 + MD5(payload)');
           return true;
         }
@@ -597,9 +670,7 @@ export class PalmPayService {
             if (Object.keys(filteredParams).length > 0) {
               const strA = Object.keys(filteredParams).map(k => `${k}=${filteredParams[k]}`).join('&');
               const md5Hash = crypto.createHash('md5').update(strA).digest('hex').toUpperCase();
-              const verifyBody = crypto.createVerify('RSA-SHA1');
-              verifyBody.update(md5Hash);
-              if (verifyBody.verify(key, signature, 'base64')) {
+              if (this.verifyRsaSha1(key, md5Hash, signature)) {
                 console.log('[PalmPay Webhook] ✅ Verified via sorted body parameters RSA-SHA1+MD5');
                 return true;
               }
