@@ -367,8 +367,8 @@ export const Payout: React.FC = () => {
             return;
         }
 
-        // Calculate total deduction (Amount + Logic Fee)
-        const totalDeducted = fees ? (fees.totalDebit / 100) : amount;
+        // Calculate total deduction (calculatePayoutFee returns Naira in fee/gatewayFee/totalDebit/netAmount)
+        const totalDeducted = fees ? Number(fees.totalDebitInNaira ?? fees.totalDebit ?? amount) : amount;
 
         const availableBal = wallet?.availableBalanceNaira ?? wallet?.balance ?? 0;
         if (totalDeducted > availableBal) {
@@ -712,15 +712,15 @@ export const Payout: React.FC = () => {
                                         <div className="bg-gray-50 rounded-xl p-4 space-y-3 border border-gray-100 text-sm">
                                             <div className="flex justify-between">
                                                 <span className="text-gray-500">Fees</span>
-                                                <span className="font-medium text-gray-900">{formatCurrency(((fees.fee || 0) + (fees.gatewayFee || 0)) / 100)}</span>
+                                                <span className="font-medium text-gray-900">{formatCurrency((fees.fee || 0) + (fees.gatewayFee || 0))}</span>
                                             </div>
                                             <div className="flex justify-between pt-2 border-t border-gray-200">
                                                 <span className="font-semibold text-gray-900">Total Debit</span>
-                                                <span className="font-bold text-gray-900">{formatCurrency((fees.totalDebit || 0) / 100)}</span>
+                                                <span className="font-bold text-gray-900">{formatCurrency(fees.totalDebitInNaira ?? fees.totalDebit ?? 0)}</span>
                                             </div>
                                             <div className="flex justify-between pt-1">
                                                 <span className="text-gray-500">Recipient Gets</span>
-                                                <span className="font-medium text-gray-900">{formatCurrency((fees.netAmount || 0) / 100)}</span>
+                                                <span className="font-medium text-gray-900">{formatCurrency(fees.netAmountInNaira ?? fees.netAmount ?? 0)}</span>
                                             </div>
                                         </div>
                                     )}

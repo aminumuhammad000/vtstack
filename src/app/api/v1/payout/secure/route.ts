@@ -1,11 +1,6 @@
-import { NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
+import { handlePayoutApiRequest } from '@/lib/payout/apiAuth';
 
-export async function POST() {
-  return NextResponse.json(
-    {
-      success: false,
-      message: 'This endpoint is not yet enabled. Use the merchant dashboard payout flow (/api/payout) which initiates real transfers via PalmPay.',
-    },
-    { status: 501 }
-  );
+export async function POST(req: NextRequest) {
+  return handlePayoutApiRequest(req);
 }
