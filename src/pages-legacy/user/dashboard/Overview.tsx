@@ -8,6 +8,7 @@ import {
     ArrowUpRight,
     ArrowDownLeft,
     TrendingUp,
+    TrendingDown,
     Eye,
     EyeOff,
     Plus,
@@ -16,8 +17,21 @@ import {
     Info,
     Clock,
     ShieldAlert,
-    ChevronRight
+    ChevronRight,
+    Calendar,
+    CalendarDays,
+    Activity,
+    BarChart3
 } from 'lucide-react';
+import {
+    BarChart,
+    Bar,
+    XAxis,
+    YAxis,
+    CartesianGrid,
+    Tooltip,
+    ResponsiveContainer
+} from 'recharts';
 import { Link } from 'react-router-dom';
 
 const SettlementCountdown: React.FC<{ clearanceDate?: string; createdAt: string }> = ({ clearanceDate, createdAt }) => {
@@ -98,14 +112,128 @@ export const Overview: React.FC = () => {
     };
 
     const formatCompactCurrency = (amount: number) => {
-        if (amount >= 1000000) {
-            return `₦${(amount / 1000000).toFixed(1)}M`;
+        const abs = Math.abs(amount);
+        const sign = amount < 0 ? '-' : '';
+        if (abs >= 1000000) {
+            return `${sign}₦${(abs / 1000000).toFixed(1)}M`;
         }
-        if (amount >= 1000) {
-            return `₦${(amount / 1000).toFixed(1)}K`;
+        if (abs >= 1000) {
+            return `${sign}₦${(abs / 1000).toFixed(1)}K`;
         }
         return formatCurrency(amount);
     };
+
+    const formatTxnCount = (count: number = 0) => {
+        return `${count} ${count === 1 ? 'txn' : 'txns'}`;
+    };
+
+    const getDeltaBadge = (current: number = 0, previous: number = 0, kind: 'income' | 'outflow') => {
+        if (current === 0 && previous === 0) return null;
+        if (previous === 0 && current > 0) {
+            return {
+                label: 'New',
+                className: kind === 'income'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-rose-50 text-rose-700 border-rose-200',
+            };
+        }
+        const pct = ((current - previous) / previous) * 100;
+        const rounded = Math.abs(pct) >= 100 ? Math.round(pct) : Number(pct.toFixed(1));
+        const isUp = pct > 0;
+        const isFlat = pct === 0;
+        if (isFlat) {
+            return {
+                label: '0%',
+                className: 'bg-gray-50 text-gray-600 border-gray-200',
+            };
+        }
+        const isPositiveTone = kind === 'income' ? isUp : !isUp;
+        return {
+            label: `${isUp ? '+' : ''}${rounded}%`,
+            className: isPositiveTone
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : 'bg-rose-50 text-rose-700 border-rose-200',
+        };
+    };
+
+    const dailyInflow = Number(walletStats?.dailyInflowNaira || 0);
+    const monthlyInflow = Number(walletStats?.monthlyInflowNaira || 0);
+    const totalInflow = Number(walletStats?.totalInflowNaira || 0);
+    const dailyOutflow = Number(walletStats?.dailyOutflowNaira || 0);
+    const monthlyOutflow = Number(walletStats?.monthlyOutflowNaira || 0);
+    const totalOutflow = Number(walletStats?.totalOutflowNaira || 0);
+
+    const dailyNet = Number(walletStats?.dailyNetNaira ?? (dailyInflow - dailyOutflow));
+    const monthlyNet = Number(walletStats?.monthlyNetNaira ?? (monthlyInflow - monthlyOutflow));
+    const totalNet = Number(walletStats?.totalNetNaira ?? (totalInflow - totalOutflow));
+
+    const totalTransactions = Number(walletStats?.totalInflowCount || 0) + Number(walletStats?.totalOutflowCount || 0);
+    const chartData = Array.isArray(walletStats?.last7Days) ? walletStats.last7Days : [];
+
+    const dailyInflowDelta = getDeltaBadge(dailyInflow, Number(walletStats?.yesterdayInflowNaira || 0), 'income');
+    const monthlyInflowDelta = getDeltaBadge(monthlyInflow, Number(walletStats?.prevMonthlyInflowNaira || 0), 'income');
+    const dailyOutflowDelta = getDeltaBadge(dailyOutflow, Number(walletStats?.yesterdayOutflowNaira || 0), 'outflow');
+    const monthlyOutflowDelta = getDeltaBadge(monthlyOutflow, Number(walletStats?.prevMonthlyOutflowNaira || 0), 'outflow');
+
+    const incomeStats = [
+        {
+            label: 'Daily Income',
+            subtitle: `Today · ${formatTxnCount(walletStats?.dailyInflowCount)}`,
+            value: dailyInflow,
+            delta: dailyInflowDelta,
+            deltaNote: 'vs yesterday',
+            icon: Calendar,
+        },
+        {
+            label: 'Monthly Income',
+            subtitle: `This month · ${formatTxnCount(walletStats?.monthlyInflowCount)}`,
+            value: monthlyInflow,
+            delta: monthlyInflowDelta,
+            deltaNote: 'vs last month',
+            icon: CalendarDays,
+        },
+        {
+            label: 'Total Income',
+            subtitle: `All time · ${formatTxnCount(walletStats?.totalInflowCount)}`,
+            value: totalInflow,
+            delta: null,
+            deltaNote: '',
+            icon: TrendingUp,
+        },
+    ];
+
+    const outflowStats = [
+        {
+            label: 'Daily Outflow',
+            subtitle: `Today · ${formatTxnCount(walletStats?.dailyOutflowCount)}`,
+            value: dailyOutflow,
+            delta: dailyOutflowDelta,
+            deltaNote: 'vs yesterday',
+            icon: Calendar,
+        },
+        {
+            label: 'Monthly Outflow',
+            subtitle: `This month · ${formatTxnCount(walletStats?.monthlyOutflowCount)}`,
+            value: monthlyOutflow,
+            delta: monthlyOutflowDelta,
+            deltaNote: 'vs last month',
+            icon: CalendarDays,
+        },
+        {
+            label: 'Total Outflow',
+            subtitle: `All time · ${formatTxnCount(walletStats?.totalOutflowCount)}`,
+            value: totalOutflow,
+            delta: null,
+            deltaNote: '',
+            icon: TrendingDown,
+        },
+    ];
+
+    const netStats = [
+        { label: 'Daily Net', value: dailyNet },
+        { label: 'Monthly Net', value: monthlyNet },
+        { label: 'Total Net', value: totalNet },
+    ];
 
     if (isLoading) {
         return (
@@ -216,7 +344,7 @@ export const Overview: React.FC = () => {
                         </div>
                         <div>
                             <p className="text-2xl font-bold text-gray-900">
-                                {showBalance ? formatCurrency(wallet?.lockedBalanceNaira || 0) : '••••••'}
+                                {showBalance ? formatCurrency(wallet?.lockedBalanceNaira ?? wallet?.lockedBalance ?? 0) : '••••••'}
                             </p>
                         </div>
                     </div>
@@ -231,15 +359,189 @@ export const Overview: React.FC = () => {
                         </div>
                         <div className="relative z-10">
                             <p className="text-3xl font-extrabold text-gray-900 tracking-tight">
-                                {showBalance ? formatCurrency(wallet?.availableBalanceNaira || 0) : '••••••••'}
+                                {showBalance ? formatCurrency(wallet?.availableBalanceNaira ?? wallet?.clearedBalance ?? wallet?.balance ?? 0) : '••••••••'}
                             </p>
                         </div>
                     </div>
                 </div>
             </div>
 
+            {/* Income & Outflow Statistics */}
+            <div className="space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 className="text-lg font-bold text-gray-900">Income &amp; Outflow Statistics</h3>
+                        <p className="text-sm text-gray-500">Successful transactions breakdown by day, month, and all time (WAT)</p>
+                    </div>
+                </div>
+
+                {/* Income Row */}
+                <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                            <ArrowDownLeft size={14} />
+                        </span>
+                        <h4 className="text-sm font-bold text-gray-700 uppercase tracking-wider">Income (Inflow)</h4>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        {incomeStats.map((stat) => {
+                            const Icon = stat.icon;
+                            return (
+                                <div key={stat.label} className="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm hover:shadow-md transition-shadow min-w-0">
+                                    <div className="flex items-center justify-between gap-2 mb-3">
+                                        <span className="text-sm font-semibold text-gray-600">{stat.label}</span>
+                                        <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                                            <Icon size={18} />
+                                        </div>
+                                    </div>
+                                    <p
+                                        className="text-xl sm:text-2xl font-bold text-gray-900 tabular-nums truncate"
+                                        title={showBalance ? formatCurrency(stat.value) : undefined}
+                                    >
+                                        {showBalance ? formatCurrency(stat.value) : '••••••'}
+                                    </p>
+                                    <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
+                                        <span className="text-xs text-gray-500 font-medium">{stat.subtitle}</span>
+                                        {stat.delta && (
+                                            <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${stat.delta.className}`}>
+                                                {stat.delta.label} <span className="font-normal opacity-80">{stat.deltaNote}</span>
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+
+                {/* Outflow Row */}
+                <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center">
+                            <ArrowUpRight size={14} />
+                        </span>
+                        <h4 className="text-sm font-bold text-gray-700 uppercase tracking-wider">Outflow (Withdrawals &amp; Debits)</h4>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        {outflowStats.map((stat) => {
+                            const Icon = stat.icon;
+                            return (
+                                <div key={stat.label} className="bg-white p-5 rounded-2xl border border-rose-100 shadow-sm hover:shadow-md transition-shadow min-w-0">
+                                    <div className="flex items-center justify-between gap-2 mb-3">
+                                        <span className="text-sm font-semibold text-gray-600">{stat.label}</span>
+                                        <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                                            <Icon size={18} />
+                                        </div>
+                                    </div>
+                                    <p
+                                        className="text-xl sm:text-2xl font-bold text-gray-900 tabular-nums truncate"
+                                        title={showBalance ? formatCurrency(stat.value) : undefined}
+                                    >
+                                        {showBalance ? formatCurrency(stat.value) : '••••••'}
+                                    </p>
+                                    <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
+                                        <span className="text-xs text-gray-500 font-medium">{stat.subtitle}</span>
+                                        {stat.delta && (
+                                            <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${stat.delta.className}`}>
+                                                {stat.delta.label} <span className="font-normal opacity-80">{stat.deltaNote}</span>
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+
+                {/* Net Cash Flow Summary Strip */}
+                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-gray-100">
+                        {netStats.map((item, idx) => (
+                            <div key={item.label} className={`flex items-center justify-between sm:block ${idx > 0 ? 'pt-3 sm:pt-0 sm:pl-5' : ''}`}>
+                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{item.label}</p>
+                                <p className={`text-lg font-bold tabular-nums sm:mt-1 ${item.value >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                                    {showBalance ? `${item.value > 0 ? '+' : ''}${formatCurrency(item.value)}` : '••••••'}
+                                </p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                {/* 7-Day Cash Flow Chart */}
+                <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-gray-100 shadow-sm min-w-0">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center text-gray-600 shrink-0">
+                                <BarChart3 size={20} />
+                            </div>
+                            <div>
+                                <h4 className="text-base font-bold text-gray-900">Last 7 Days Cash Flow</h4>
+                                <p className="text-xs text-gray-500">Daily income vs outflow comparison</p>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-4 text-xs font-semibold text-gray-600">
+                            <span className="flex items-center gap-1.5">
+                                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+                                Income
+                            </span>
+                            <span className="flex items-center gap-1.5">
+                                <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
+                                Outflow
+                            </span>
+                        </div>
+                    </div>
+
+                    {!showBalance ? (
+                        <div className="h-[240px] flex items-center justify-center bg-gray-50 rounded-2xl text-sm text-gray-500 font-medium">
+                            Chart hidden while balances are concealed
+                        </div>
+                    ) : chartData.length === 0 ? (
+                        <div className="h-[240px] flex items-center justify-center bg-gray-50 rounded-2xl text-sm text-gray-500">
+                            No cash flow data available yet
+                        </div>
+                    ) : (
+                        <div className="h-[240px] w-full">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
+                                    <XAxis
+                                        dataKey="label"
+                                        axisLine={false}
+                                        tickLine={false}
+                                        tick={{ fill: '#64748B', fontSize: 12 }}
+                                        dy={6}
+                                    />
+                                    <YAxis
+                                        axisLine={false}
+                                        tickLine={false}
+                                        tick={{ fill: '#64748B', fontSize: 11 }}
+                                        tickFormatter={(value) => formatCompactCurrency(Number(value) || 0)}
+                                        width={64}
+                                    />
+                                    <Tooltip
+                                        cursor={{ fill: '#F8FAFC' }}
+                                        contentStyle={{
+                                            backgroundColor: '#fff',
+                                            borderRadius: '12px',
+                                            border: '1px solid #E2E8F0',
+                                            boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.08)',
+                                        }}
+                                        formatter={(value: any, name: any) => [
+                                            formatCurrency(Number(value) || 0),
+                                            name === 'inflow' ? 'Income' : 'Outflow',
+                                        ]}
+                                    />
+                                    <Bar dataKey="inflow" name="inflow" fill="#10B981" radius={[6, 6, 0, 0]} maxBarSize={28} />
+                                    <Bar dataKey="outflow" name="outflow" fill="#F43F5E" radius={[6, 6, 0, 0]} maxBarSize={28} />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </div>
+                    )}
+                </div>
+            </div>
+
             {/* Metrics Row */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
                 <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4">
                     <div className="w-12 h-12 bg-green-50 rounded-xl flex items-center justify-center text-green-600">
                         <CreditCard size={24} />
@@ -252,11 +554,11 @@ export const Overview: React.FC = () => {
 
                 <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4">
                     <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600">
-                        <ArrowUpRight size={24} />
+                        <Activity size={24} />
                     </div>
                     <div>
-                        <p className="text-sm text-gray-500 font-medium">Total Withdrawal</p>
-                        <p className="text-xl font-bold text-gray-900">{formatCompactCurrency(walletStats?.totalOutflowNaira || 0)}</p>
+                        <p className="text-sm text-gray-500 font-medium">Successful Transactions</p>
+                        <p className="text-xl font-bold text-gray-900">{totalTransactions}</p>
                     </div>
                 </div>
 
@@ -309,7 +611,7 @@ export const Overview: React.FC = () => {
                                     </div>
                                 </div>
                                 <p className={`font-bold text-sm sm:text-base whitespace-nowrap shrink-0 tabular-nums ${txn.type === 'credit' ? 'text-green-600' : 'text-gray-900'}`}>
-                                    {txn.type === 'credit' ? '+' : '-'}{formatCurrency(txn.amountNaira)}
+                                    {showBalance ? `${txn.type === 'credit' ? '+' : '-'}${formatCurrency(txn.amountNaira ?? txn.amount ?? 0)}` : '••••••'}
                                 </p>
                             </div>
                         ))
